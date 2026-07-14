@@ -1,0 +1,4426 @@
+<!DOCTYPE html>
+<!-- saved from url=(0029)https://ucasqhq.top/CBMS.html -->
+<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>冻存盒管理工具 v2.0</title>
+    <style>
+        :root {
+            --sample-color-yeast: #9b59b6;
+            --sample-color-bacteria: #2ecc71;
+            --sample-color-seed: #e74c3c;
+            --sample-color-protein: #f39c12;
+            --sample-color-plasmid: #3498db;
+            --sample-color-double-digest: #1abc9c;
+            --sample-color-extraction: #34495e;
+            --sample-color-linearized: #d35400;
+            --sample-color-other: #95a5a6;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 15px;
+        }
+        
+        .main-layout {
+            display: flex;
+            gap: 20px;
+            min-height: 600px;
+        }
+        
+        .box-list-sidebar {
+            width: 250px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-self: flex-start;
+            max-height: calc(100vh - 30px);
+            min-height: 600px;
+            position: sticky;
+            top: 15px;
+        }
+        
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .sidebar-header h3 {
+            margin-bottom: 15px;
+            color: #2c3e50;
+            font-size: 18px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .action-buttons button {
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .action-buttons button:hover {
+            opacity: 0.9;
+        }
+        
+        .action-buttons .export {
+            background-color: #2ecc71;
+            color: white;
+        }
+        
+        .action-buttons .import {
+            background-color: #9b59b6;
+            color: white;
+        }
+        
+        .filter-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .sample-search-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .sample-search-button-row,
+        .sort-control-row {
+            display: flex;
+            gap: 8px;
+            align-items: stretch;
+        }
+
+        .sample-search-button-row button,
+        .sort-control-row button {
+            flex: 1;
+        }
+
+        .sort-controls {
+            padding-top: 12px;
+            border-top: 1px solid #eeeeee;
+        }
+
+        .sort-controls label {
+            display: block;
+            margin-bottom: 7px;
+            color: #2c3e50;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .sort-control-row select {
+            flex: 1;
+            min-width: 0;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+            background: #fff;
+        }
+
+        #sortDirectionBtn {
+            flex: 0 0 72px;
+            padding: 8px 6px;
+            border: none;
+            border-radius: 4px;
+            background: #34495e;
+            color: #fff;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        #sortDirectionBtn:hover {
+            background: #2c3e50;
+        }
+        
+        .filter-controls input,
+        .filter-controls select,
+        .sample-search-controls input {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .sample-search-controls button {
+            padding: 8px 16px;
+            background-color: #95a5a6;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .sample-search-controls button:hover {
+            background-color: #7f8c8d;
+        }
+        
+        /* 复制模式样式 */
+        .visualization-panel.copy-mode {
+            background: linear-gradient(135deg, rgba(52, 152, 219, 0.1), rgba(41, 128, 185, 0.2));
+            border: 2px solid #3498db;
+            animation: copyModeGlow 2s infinite;
+            position: relative;
+        }
+        
+        .visualization-panel.copy-mode::before {
+            content: "📋 复制模式 - 点击任意格子粘贴样品信息";
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #3498db;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            z-index: 10;
+            box-shadow: 0 2px 10px rgba(52, 152, 219, 0.5);
+        }
+        
+        /* 移动模式样式 */
+        .visualization-panel.move-mode {
+            background: linear-gradient(135deg, rgba(46, 204, 113, 0.1), rgba(39, 174, 96, 0.2));
+            border: 2px solid #2ecc71;
+            animation: moveModeGlow 2s infinite;
+            position: relative;
+        }
+        
+        .visualization-panel.move-mode::before {
+            content: "🔄 移动模式 - 点击目标格子完成移动或互换";
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2ecc71;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            z-index: 10;
+            box-shadow: 0 2px 10px rgba(46, 204, 113, 0.5);
+        }
+        
+        @keyframes moveModeGlow {
+            0% { 
+                border-color: #2ecc71;
+                box-shadow: 0 0 10px rgba(46, 204, 113, 0.3);
+            }
+            50% { 
+                border-color: #27ae60;
+                box-shadow: 0 0 20px rgba(46, 204, 113, 0.6);
+            }
+            100% { 
+                border-color: #2ecc71;
+                box-shadow: 0 0 10px rgba(46, 204, 113, 0.3);
+            }
+        }
+        
+        @keyframes copyModeGlow {
+            0% { 
+                border-color: #3498db;
+                box-shadow: 0 0 10px rgba(52, 152, 219, 0.3);
+            }
+            50% { 
+                border-color: #2980b9;
+                box-shadow: 0 0 20px rgba(52, 152, 219, 0.6);
+            }
+            100% { 
+                border-color: #3498db;
+                box-shadow: 0 0 10px rgba(52, 152, 219, 0.3);
+            }
+        }
+        
+        .visualization-panel.batch-delete-mode {
+            background: linear-gradient(135deg, rgba(231, 76, 60, 0.1), rgba(192, 57, 43, 0.2));
+            border: 2px solid #e74c3c;
+            animation: deleteModeGlow 1.5s infinite;
+            position: relative;
+        }
+        
+        .visualization-panel.batch-delete-mode::before {
+            content: "🗑️ 批量删除模式 - 点击格子标记要删除的样品";
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #e74c3c;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            z-index: 10;
+            box-shadow: 0 2px 10px rgba(231, 76, 60, 0.5);
+        }
+        
+        .grid-cell-large.to-delete {
+            border: 3px solid #e74c3c !important;
+            animation: deleteCellPulse 1s infinite;
+        }
+        
+        @keyframes deleteModeGlow {
+            0% { 
+                border-color: #e74c3c;
+                box-shadow: 0 0 10px rgba(231, 76, 60, 0.3);
+            }
+            50% { 
+                border-color: #c0392b;
+                box-shadow: 0 0 25px rgba(231, 76, 60, 0.6);
+            }
+            100% { 
+                border-color: #e74c3c;
+                box-shadow: 0 0 10px rgba(231, 76, 60, 0.3);
+            }
+        }
+        
+        @keyframes deleteCellPulse {
+            0% { 
+                transform: scale(1);
+            }
+            50% { 
+                transform: scale(0.95);
+            }
+            100% { 
+                transform: scale(1);
+            }
+        }
+        
+        .box-list {
+            overflow-x: visible;
+            overflow-y: auto;
+            flex: 1;
+            min-height: 120px;
+            padding: 12px 10px 12px;
+            scrollbar-width: thin;
+            scrollbar-color: #b9c7d5 transparent;
+        }
+
+        .box-list::-webkit-scrollbar {
+            width: 7px;
+        }
+
+        .box-list::-webkit-scrollbar-thumb {
+            background: #b9c7d5;
+            border-radius: 10px;
+        }
+
+        /* 紧凑叠放式冻存盒标签：选中项展开占位，悬停项以浮层预览，避免滑动跳位 */
+        .box-list-slot {
+            position: relative;
+            height: 37px;
+            transition: height 0.22s ease;
+        }
+
+        /* 已点击选中的冻存盒展开后为后续名称让出空间 */
+        .box-list-slot.active {
+            height: 108px;
+            z-index: 60;
+        }
+
+        .box-list-item {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1;
+            height: 46px;
+            padding: 11px 13px;
+            background: linear-gradient(145deg, #ffffff, #f4f7fa);
+            border: 1px solid #dfe7ee;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: height 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease, background 0.22s ease, border-color 0.22s ease, padding 0.22s ease;
+            display: flex;
+            align-items: flex-start;
+            box-shadow: 0 3px 8px rgba(44, 62, 80, 0.12);
+            overflow: hidden;
+        }
+
+        /* 未选中项：鼠标滑过时用不占位的详情浮层凸显，鼠标可连续向下滑动 */
+        .box-list-item:hover:not(.active) {
+            z-index: 80;
+            transform: translateX(5px) scale(1.012);
+            background: linear-gradient(145deg, #f4fbff, #e5f4ff);
+            border-color: #69baf2;
+            border-radius: 12px 12px 6px 6px;
+            box-shadow: 0 8px 18px rgba(33, 120, 180, 0.24);
+            overflow: visible;
+        }
+
+        .box-list-item.active {
+            z-index: 60;
+            height: 105px;
+            padding: 13px 13px 11px;
+            background: linear-gradient(145deg, #eef8ff, #dcefff);
+            border: 2px solid #2196f3;
+            transform: translateX(5px) scale(1.012);
+            box-shadow: 0 10px 24px rgba(33, 150, 243, 0.30);
+        }
+
+        .box-list-item.active:hover {
+            z-index: 90;
+            box-shadow: 0 12px 27px rgba(33, 150, 243, 0.38);
+        }
+        
+        .box-list-item-info {
+            flex: 1;
+            min-width: 0;
+            width: 100%;
+        }
+        
+        .box-list-item-name {
+            font-weight: 800;
+            color: #243746;
+            line-height: 22px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .box-list-item:hover .box-list-item-name,
+        .box-list-item.active .box-list-item-name {
+            color: #0d5f9f;
+        }
+
+        .box-list-item.active .box-list-item-name {
+            margin-bottom: 7px;
+        }
+
+        .box-list-item-details {
+            max-height: 0;
+            opacity: 0;
+            transform: translateY(-5px);
+            overflow: hidden;
+            pointer-events: none;
+            transition: max-height 0.22s ease, opacity 0.16s ease, transform 0.22s ease;
+        }
+
+        /* 选中项的详情位于标签内部，完整展开但不会遮挡后续冻存盒名称 */
+        .box-list-item.active .box-list-item-details {
+            position: static;
+            max-height: 64px;
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        /* 悬停预览浮在后续标签上方且不拦截鼠标事件，因此可以顺畅滑过每一项 */
+        .box-list-item:hover:not(.active) .box-list-item-details {
+            position: absolute;
+            top: 36px;
+            left: -1px;
+            right: -1px;
+            z-index: -1;
+            min-height: 69px;
+            max-height: 69px;
+            padding: 11px 12px 9px;
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+            overflow: hidden;
+            pointer-events: none;
+            background: linear-gradient(145deg, #f4fbff, #e5f4ff);
+            border: 1px solid #69baf2;
+            border-top: none;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 12px 22px rgba(33, 120, 180, 0.25);
+        }
+
+        /* 三列紧凑排版，充分利用标签横向空间 */
+        .box-list-item-detail-grid {
+            display: grid;
+            grid-template-columns: minmax(48px, 0.8fr) minmax(58px, 1fr) auto;
+            align-items: center;
+            gap: 6px;
+            width: 100%;
+        }
+
+        .box-list-item-compact-stat {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 3px;
+            min-width: 0;
+            padding: 3px 5px;
+            border-radius: 7px;
+            background: rgba(255, 255, 255, 0.72);
+            color: #526675;
+            font-size: 10px;
+            line-height: 1.25;
+            box-shadow: inset 0 0 0 1px rgba(120, 150, 170, 0.14);
+        }
+
+        .box-list-item-compact-stat strong {
+            color: #223746;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        .box-list-item-location {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 43px;
+            max-width: 68px;
+            height: 22px;
+            padding: 2px 7px;
+            border-radius: 11px;
+            color: white;
+            font-size: 10px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25);
+        }
+
+        .box-list-item-updated {
+            grid-column: 1 / -1;
+            display: block;
+            min-width: 0;
+            margin-top: 1px;
+            color: #657786;
+            font-size: 10px;
+            line-height: 1.35;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        /* 不同位置的颜色区分 */
+        .location-液氮 {
+            background-color: #3498db; /* 蓝色 - 冷色调 */
+        }
+        
+        .location--20 {
+            background-color: #27ae60; /* 深绿色 - 冷色调 */
+        }
+        
+        .location--80 {
+            background-color: #8e44ad; /* 紫色 - 中性偏冷 */
+        }
+        
+        .location-4度 {
+            background-color: #16a085; /* 青绿色 - 冷色调 */
+        }
+        
+        .location-其他 {
+            background-color: #7f8c8d; /* 灰色 - 中性色调 */
+        }
+        
+        /* 不同样品类型的颜色区分（沿用原有9色配色） */
+        .grid-cell-large.sample-type-酵母 {
+            background-color: var(--sample-color-yeast) !important; /* 紫色 */
+            color: white !important;
+        }
+        
+        .grid-cell-large.sample-type-细菌 {
+            background-color: var(--sample-color-bacteria) !important; /* 绿色 */
+            color: white !important;
+        }
+        
+        .grid-cell-large.sample-type-种子液 {
+            background-color: var(--sample-color-seed) !important; /* 红色 */
+            color: white !important;
+        }
+        
+        .grid-cell-large.sample-type-蛋白 {
+            background-color: var(--sample-color-protein) !important; /* 橙色 */
+            color: white !important;
+        }
+        
+        .grid-cell-large.sample-type-质粒 {
+            background-color: var(--sample-color-plasmid) !important; /* 蓝色 */
+            color: white !important;
+        }
+        
+        .grid-cell-large.sample-type-双酶切 {
+            background-color: var(--sample-color-double-digest) !important; /* 青绿色 */
+            color: white !important;
+        }
+        
+        .grid-cell-large.sample-type-抽提 {
+            background-color: var(--sample-color-extraction) !important; /* 深蓝色 */
+            color: white !important;
+        }
+        
+        .grid-cell-large.sample-type-线性化 {
+            background-color: var(--sample-color-linearized) !important; /* 深橙色 */
+            color: white !important;
+        }
+        
+        .grid-cell-large.sample-type-其他 {
+            background-color: var(--sample-color-other) !important; /* 灰色 */
+            color: white !important;
+        }
+        
+        .sample-type-legend {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            border: 1px solid #e9ecef;
+        }
+        
+        .sample-type-legend h4 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            color: #2c3e50;
+        }
+        
+        .sample-type-legend .legend-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .sample-type-legend .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #555;
+        }
+        
+        .sample-type-legend .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .content-area {
+            display: flex;
+            gap: 20px;
+            flex: 1;
+            min-height: 0;
+        }
+        
+        .visualization-panel {
+            flex: 4;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sample-management-panel {
+            flex: 1;
+            min-width: 300px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .selected-box-container {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            flex: 1;
+        }
+        
+        .selected-box-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .selected-box-header h2 {
+            color: #2c3e50;
+            margin: 0;
+        }
+        
+        .selected-box-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .selected-box-info {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .selected-box-description {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #555;
+        }
+        
+        .selected-box-grid-container {
+            overflow: auto; 
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        
+        .selected-box-grid {
+            display: grid;
+            gap: 5px;
+            margin: 0 auto;
+            max-width: 100%;
+            max-height: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+        
+        .selected-box-grid.spec-9x9 {
+            grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
+        }
+        
+        .selected-box-grid.spec-8x12 {
+            grid-template-columns: repeat(12, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+        }
+        
+        .selected-box-grid.spec-10x10 {
+            grid-template-columns: repeat(10, 1fr);
+            grid-template-rows: repeat(10, 1fr);
+        }
+        
+        .selected-box-grid.spec-5x10 {
+            grid-template-columns: repeat(10, 1fr);
+            grid-template-rows: repeat(5, 1fr);
+        }
+        
+        .selected-box-grid.spec-6x12 {
+            grid-template-columns: repeat(12, 1fr);
+            grid-template-rows: repeat(6, 1fr);
+        }
+        
+        .grid-cell-large {
+            width: 70px;
+            height: 70px;
+            background-color: #ecf0f1;
+            border: 1px solid #bdc3c7;
+            border-radius: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            text-align: center;
+            overflow: hidden;
+            padding: 2px;
+            word-wrap: break-word;
+            word-break: break-all;
+            line-height: 1.2;
+            white-space: normal;
+            isolation: isolate;
+        }
+        
+        .grid-cell-large:hover {
+            background-color: #d5dbdb;
+            transform: scale(1.05);
+        }
+        
+        .grid-cell-large.occupied {
+            /* 颜色统一由样品类型变量决定，确保图例与实际格子完全一致 */
+            background-color: var(--sample-color, var(--sample-color-other)) !important;
+            color: white;
+        }
+
+        .cell-position-number {
+            position: absolute;
+            top: 3px;
+            right: 4px;
+            z-index: 6;
+            min-width: 18px;
+            height: 16px;
+            padding: 0 4px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.92);
+            color: #243746;
+            font-size: 9px;
+            font-weight: 400;
+            line-height: 16px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.22);
+        }
+
+        .cell-sample-name {
+            width: 100%;
+            max-height: 47px;
+            margin: 10px 4px 2px;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 3;
+            font-size: 11px;
+            font-weight: 800;
+            line-height: 1.35;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.28);
+        }
+
+        .cell-empty-number {
+            font-size: 13px;
+            font-weight: 400;
+            color: #61717f;
+        }
+        
+        /* 当前活动格：高对比青蓝+白色双描边，与所有样品类型颜色区分 */
+        .grid-cell-large.selected {
+            border: 3px solid #00e5ff !important;
+            box-shadow: inset 0 0 0 2px #ffffff, 0 0 0 3px #0057ff, 0 0 18px rgba(0, 87, 255, 0.95) !important;
+            z-index: 20;
+            position: relative;
+            transform: scale(1.06);
+        }
+
+        .grid-cell-large.selected::before {
+            content: "✓";
+            position: absolute;
+            top: 3px;
+            left: 4px;
+            width: 13px;
+            height: 13px;
+            line-height: 13px;
+            border-radius: 50%;
+            background: #0057ff;
+            color: #fff;
+            font-size: 8px;
+            font-weight: 800;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.30);
+            z-index: 7;
+        }
+
+        /* Ctrl/Shift 多选格 */
+        .grid-cell-large.multi-selected:not(.selected) {
+            border: 3px solid #00e5ff !important;
+            box-shadow: inset 0 0 0 2px #ffffff, 0 0 0 2px #0057ff, 0 0 12px rgba(0, 87, 255, 0.75) !important;
+            z-index: 15;
+        }
+
+        .grid-cell-large.selection-anchor:not(.selected)::before {
+            content: "◆";
+            position: absolute;
+            top: 2px;
+            left: 3px;
+            color: #ffffff;
+            text-shadow: 0 0 3px #0057ff, 0 0 6px #0057ff;
+            font-size: 12px;
+            z-index: 3;
+        }
+        
+        /* 搜索命中：洋红描边和“匹配”角标，与选中状态明显不同 */
+        .grid-cell-large.highlighted {
+            border: 4px solid #ff00c8 !important;
+            box-shadow: inset 0 0 0 2px #ffffff, 0 0 0 2px #7200ff, 0 0 20px rgba(255, 0, 200, 0.95) !important;
+            z-index: 12;
+            position: relative;
+            animation: highlight 1.2s ease-in-out infinite;
+        }
+
+        .grid-cell-large.highlighted::after {
+            content: "匹配";
+            position: absolute;
+            right: 2px;
+            bottom: 2px;
+            padding: 1px 4px;
+            border-radius: 8px;
+            background: #ff00c8;
+            color: #ffffff;
+            font-size: 9px;
+            font-weight: 700;
+            line-height: 1.4;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+            z-index: 4;
+        }
+
+        .grid-cell-large.selected.highlighted {
+            box-shadow: inset 0 0 0 2px #ffffff, 0 0 0 3px #0057ff, 0 0 22px rgba(255, 0, 200, 0.95) !important;
+        }
+
+        /* 键盘复制/剪切源格提示 */
+        .grid-cell-large.copy-source,
+        .grid-cell-large.cut-source {
+            outline: 3px dashed #2c3e50;
+            outline-offset: -5px;
+            animation: clipboardMarch 1s linear infinite;
+        }
+
+        .grid-cell-large.cut-source {
+            outline-color: #e74c3c;
+            opacity: 0.82;
+        }
+
+        @keyframes clipboardMarch {
+            0% { outline-offset: -4px; }
+            50% { outline-offset: -7px; }
+            100% { outline-offset: -4px; }
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes highlight {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+        
+        .grid-cell-tooltip {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            white-space: nowrap;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+        
+        .grid-cell-large:hover .grid-cell-tooltip {
+            opacity: 1;
+        }
+        
+        .no-box-selected {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .no-box-selected p {
+            color: #7f8c8d;
+            font-size: 18px;
+            text-align: center;
+        }
+        
+        /* Toast提示样式 */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+        }
+        
+        .toast {
+            background-color: #333;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.3s ease;
+            max-width: 300px;
+        }
+        
+        .toast.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+        
+        .toast.success {
+            background-color: #27ae60;
+        }
+        
+        .toast.error {
+            background-color: #e74c3c;
+        }
+        
+        .toast.warning {
+            background-color: #f39c12;
+        }
+        
+        /* 样品管理面板样式 */
+        .sample-panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .sample-panel-header h3 {
+            color: #2c3e50;
+            margin: 0;
+            font-size: 18px;
+        }
+        
+        .current-cell-info {
+            font-size: 14px;
+            color: #7f8c8d;
+            background-color: #ecf0f1;
+            padding: 5px 10px;
+            border-radius: 4px;
+        }
+        
+        .sample-form {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sample-form .form-group {
+            margin: 10px 0;
+        }
+        
+        .sample-form .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+        
+        .sample-form .form-group input,
+        .sample-form .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .sample-form .form-group textarea {
+            height: 60px;
+            resize: vertical;
+        }
+        
+        .sample-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .sample-actions-row {
+            display: flex;
+            gap: 10px;
+            align-items: stretch;
+        }
+        
+        .sample-actions-row-secondary {
+            justify-content: flex-start;
+        }
+        
+        .sample-actions button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 0;
+        }
+        
+        .sample-actions-row-secondary button {
+            flex: 1;
+        }
+        
+        /* 未选中格子提示样式 */
+        .no-cell-selected {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 320px;
+            /* background-color: #f8f9fa; */
+            border-radius: 8px;
+            margin-bottom: 20px;
+            /* border: 2px dashed #dee2e6; */
+        }
+        
+        .no-cell-selected p {
+            color: #6c757d;
+            font-size: 16px;
+            text-align: center;
+            margin: 0;
+            font-weight: 500;
+        }
+        
+        /* 样品信息容器样式 */
+        .sample-info-container {
+            min-height: 200px;
+            margin-bottom: 20px;
+            
+        }
+        
+        .save-btn {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(46, 204, 113, 0.3);
+        }
+        
+        .save-btn:hover {
+            background-color: #27ae60;
+            box-shadow: 0 4px 8px rgba(46, 204, 113, 0.4);
+            transform: translateY(-1px);
+        }
+        
+        .save-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(46, 204, 113, 0.3);
+        }
+        
+        .save-btn:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+        
+        .save-btn:disabled:hover {
+            background-color: #bdc3c7;
+            box-shadow: none;
+            transform: none;
+        }
+        
+        .clear-btn {
+            background-color: #e74c3c;
+            color: white;
+        }
+        
+        .clear-btn:hover {
+            background-color: #c0392b;
+        }
+        
+        .clear-btn:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+        
+        .clear-btn:disabled:hover {
+            background-color: #bdc3c7;
+        }
+        
+        .copy-btn {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .copy-btn:hover {
+            background-color: #2980b9;
+        }
+        
+        .copy-btn:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+        
+        .copy-btn:disabled:hover {
+            background-color: #bdc3c7;
+        }
+        
+        .move-btn {
+            background-color: #16a085;
+            color: white;
+        }
+        
+        .move-btn:hover {
+            background-color: #138d75;
+        }
+        
+        .move-btn:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+        
+        .move-btn:disabled:hover {
+            background-color: #bdc3c7;
+        }
+        
+        .move-btn.active {
+            background-color: #27ae60;
+            animation: pulse-green 1.5s infinite;
+        }
+        
+        @keyframes pulse-green {
+            0% {
+                box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(46, 204, 113, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(46, 204, 113, 0);
+            }
+        }
+        
+        .batch-delete-btn {
+            background-color: #c0392b;
+            color: white;
+            flex: 1;
+            position: relative;
+            z-index: 5;
+            pointer-events: auto;
+        }
+        
+        .batch-delete-btn:hover {
+            background-color: #a93226;
+        }
+        
+        .batch-delete-btn.active {
+            background-color: #e74c3c;
+            animation: pulse-red 1.5s infinite;
+        }
+        
+        @keyframes pulse-red {
+            0% {
+                box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(231, 76, 60, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(231, 76, 60, 0);
+            }
+        }
+        
+        .edit-btn {
+            background-color: #f39c12;
+            color: white;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .edit-btn:hover {
+            background-color: #e67e22;
+        }
+        
+        .delete-btn {
+            background-color: #e74c3c;
+            color: white;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .delete-btn:hover {
+            background-color: #c0392b;
+        }
+
+        /* 冻存盒删除按钮，删除快照可在24小时内撤销 */
+        .delete-box-btn-v2 {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: 0 2px 5px rgba(192, 57, 43, 0.28);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+
+        .delete-box-btn-v2:hover {
+            filter: brightness(1.05);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 9px rgba(192, 57, 43, 0.34);
+        }
+
+        .delete-box-btn-v2:active {
+            transform: translateY(0);
+        }
+
+        .delete-confirm-content {
+            max-width: 460px;
+            margin: 12% auto;
+            padding: 28px;
+            text-align: center;
+            border: none;
+            box-shadow: 0 18px 55px rgba(44, 62, 80, 0.3);
+        }
+
+        .delete-confirm-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 16px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff1f0;
+            color: #c0392b;
+            border: 2px solid #ffccc7;
+            font-size: 34px;
+            font-weight: 800;
+        }
+
+        .delete-confirm-content h2 {
+            color: #2c3e50;
+            margin-bottom: 12px;
+        }
+
+        .delete-confirm-message {
+            margin: 0 auto 8px;
+            line-height: 1.8;
+            color: #4f5b66;
+            word-break: break-word;
+        }
+
+        .delete-confirm-warning {
+            margin: 10px 0 20px;
+            color: #c0392b;
+            font-weight: 700;
+        }
+
+        .delete-confirm-actions {
+            justify-content: center;
+        }
+
+        .confirm-delete-box-btn {
+            min-width: 112px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            color: white;
+            background: #c0392b;
+            font-size: 14px;
+            font-weight: 700;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .confirm-delete-box-btn:hover {
+            background: #a93226;
+            transform: translateY(-1px);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+        
+        .toolbar {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .toolbar input, .toolbar select, .toolbar button {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .toolbar button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .toolbar button:hover {
+            background-color: #2980b9;
+        }
+        
+        .toolbar button.delete {
+            background-color: #e74c3c;
+        }
+        
+        .toolbar button.delete:hover {
+            background-color: #c0392b;
+        }
+        
+        .toolbar button.export {
+            background-color: #2ecc71;
+        }
+        
+        .toolbar button.export:hover {
+            background-color: #27ae60;
+        }
+        
+        .search-bar {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .box-spec {
+            font-size: 12px;
+            color: #7f8c8d;
+            background-color: #ecf0f1;
+            padding: 3px 8px;
+            border-radius: 12px;
+        }
+        
+        .box-location {
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 12px;
+            color: white;
+            margin-top: 5px;
+            display: inline-block;
+        }
+        
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+        }
+        
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 500px;
+            position: relative;
+        }
+        
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close:hover,
+        .close:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        
+        .form-group {
+            margin: 15px 0;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .form-group textarea {
+            height: 100px;
+            resize: vertical;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-start;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .modal-buttons .save-btn {
+            min-width: 80px;
+            padding: 10px 20px;
+        }
+        
+        .cancel-btn {
+            background-color: #95a5a6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 80px;
+        }
+        
+        .cancel-btn:hover {
+            background-color: #7f8c8d;
+        }
+        
+        /* 欢迎对话框样式 */
+        .welcome-modal {
+            max-width: 600px;
+            margin: 10% auto;
+        }
+        
+        .welcome-content {
+            margin: 20px 0;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .welcome-section {
+            margin-bottom: 25px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .welcome-section h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .welcome-section ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+        
+        .welcome-section li {
+            margin-bottom: 8px;
+            line-height: 1.5;
+            color: #555;
+        }
+        
+        .welcome-section li strong {
+            color: #2c3e50;
+        }
+        
+        /* 使用指南按钮样式 */
+        .help-button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 15px;
+            transition: background-color 0.3s ease;
+        }
+        
+        .help-button:hover {
+            background-color: #2980b9;
+        }
+        
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .main-layout {
+                flex-direction: column;
+            }
+            
+            .box-list-sidebar {
+                width: 100%;
+                margin-bottom: 20px;
+                max-height: none;
+                min-height: 0;
+                position: static;
+            }
+
+            .box-list {
+                max-height: 360px;
+            }
+            
+            .toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .search-bar {
+                margin-bottom: 10px;
+            }
+            
+            .box-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            /* 移动端适配：可视化面板和样品管理面板垂直堆叠 */
+            .content-area {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .visualization-panel {
+                flex: none;
+                width: 100%;
+                min-height: 400px;
+                order: 1;
+            }
+            
+            .sample-management-panel {
+                flex: none;
+                width: 100%;
+                min-width: auto;
+                order: 2;
+            }
+            
+            /* 调整格子大小以适应移动端 */
+            .grid-cell-large {
+                width: 50px;
+                height: 50px;
+                font-size: 10px;
+            }
+            
+            /* 调整样品管理面板的布局 */
+            .sample-actions {
+                flex-direction: column;
+                gap: 8px;
+            }
+            
+            .sample-actions-row {
+                flex-direction: column;
+                gap: 8px;
+            }
+            
+            .sample-actions-row-secondary {
+                justify-content: flex-start;
+            }
+            
+            .sample-actions button {
+                margin-bottom: 0;
+            }
+            
+            /* 调整冻存盒网格容器 */
+            .selected-box-grid-container {
+                overflow-x: auto;
+            }
+            
+            /* 调整样品表单间距 */
+            .sample-form .form-group {
+                margin: 8px 0;
+            }
+        }
+        
+        /* 针对更小屏幕的适配（小于480px） */
+        @media (max-width: 480px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .visualization-panel {
+                min-height: 350px;
+            }
+            
+            .grid-cell-large {
+                width: 40px;
+                height: 40px;
+                font-size: 9px;
+            }
+            
+            .sample-management-panel {
+                padding: 15px;
+            }
+            
+            .sample-panel-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            
+            .current-cell-info {
+                align-self: stretch;
+                text-align: center;
+            }
+            
+            /* 调整按钮大小 */
+            .sample-actions button {
+                padding: 12px;
+                font-size: 13px;
+            }
+            
+            /* 调整表单元素大小 */
+            .sample-form .form-group input,
+            .sample-form .form-group textarea {
+                padding: 10px;
+                font-size: 16px; /* 防止iOS缩放 */
+            }
+        }
+    </style>
+</head>
+<body cz-shortcut-listen="true">
+    <div class="container">
+        <h1>冻存盒管理工具 v2.0</h1>
+        <button id="helpBtn" class="help-button">使用指南</button>
+        <div class="main-layout">
+            <!-- 左侧冻存盒列表和操作按钮 -->
+            <div class="box-list-sidebar">
+                <div class="sidebar-header">
+                    <h3>冻存盒管理</h3>
+                    <div class="action-buttons">
+                        <button id="newBoxBtn">新建冻存盒</button>
+                        <button id="exportBtn" class="export">导出为CSV</button>
+                        <button id="importBtn" class="import">从CSV导入</button>
+                    </div>
+                    <div class="filter-controls">
+                        <input type="text" id="searchInput" class="search-bar" placeholder="搜索冻存盒...">
+                        <select id="locationSelect">
+                            <option value="">所有储存条件</option>
+                            <option value="液氮">液氮</option>
+                            <option value="-20">-20℃</option>
+                            <option value="-80">-80℃</option>
+                            <option value="4度">4℃</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+                    <div class="sample-search-controls">
+                        <input type="text" id="sampleSearchInput" class="search-bar" placeholder="输入样品名称后按回车搜索...">
+                        <div class="sample-search-button-row">
+                            <button id="sampleSearchBtn">搜索样品</button>
+                            <button id="clearSampleSearchBtn" class="clear-btn">清除搜索</button>
+                        </div>
+                        <div class="sort-controls">
+                            <label for="sortSelect">冻存盒排序</label>
+                            <div class="sort-control-row">
+                                <select id="sortSelect">
+                                    <option value="name">按名称排序</option>
+                                    <option value="location">按储存条件排序</option>
+                                    <option value="updatedAt">按修改时间排序</option>
+                                </select>
+                                <button type="button" id="sortDirectionBtn" title="切换升序/降序">升序 ↑</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="boxList" class="box-list"></div>
+            </div>
+            
+            <!-- 右侧主内容区域 -->
+            <div class="main-content">
+                
+                <!-- 主内容区域 -->
+                <div class="content-area">
+                    <!-- 左侧：冻存盒可视化展示 -->
+                    <div class="visualization-panel">
+                        <!-- 单个冻存盒可视化展示区域 -->
+                        <div id="selectedBoxContainer" class="selected-box-container" style="display: none;">
+                            <div class="selected-box-header">
+                                <h2 id="selectedBoxName">冻存盒名称</h2>
+                                <div class="selected-box-actions">
+                                    <button id="editBoxBtn" class="edit-btn">编辑冻存盒</button>
+                                    <button type="button" id="permanentDeleteBoxBtn" class="delete-box-btn-v2">删除冻存盒</button>
+                                </div>
+                            </div>
+                            <div class="selected-box-info">
+                                <span class="box-spec" id="selectedBoxSpec">规格</span>
+                                <span class="box-location" id="selectedBoxLocation">储存条件</span>
+                            </div>
+                            <div class="selected-box-description" id="selectedBoxDescription"></div>
+                            <div class="selected-box-grid-container">
+                                <div id="selectedBoxGrid" class="selected-box-grid">
+                                    <!-- 冻存盒格子将在这里动态生成 -->
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 无选中冻存盒时的提示 -->
+                        <div id="noBoxSelected" class="no-box-selected">
+                            <p>请从左侧列表中选择一个冻存盒进行查看</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 右侧：样品管理面板 -->
+                    <div class="sample-management-panel">
+                        <div class="sample-panel-header">
+                            <h3>样品管理</h3>
+                            <div class="current-cell-info">
+                                <span id="currentCellNumber">未选择格子</span>
+                            </div>
+                        </div>
+                        
+                        <!-- 样品信息表单 -->
+                        <div class="sample-form">
+                            <!-- 未选中格子时的提示 -->
+                            <div id="noCellSelected" class="no-cell-selected">
+                                <p>请先选择一个格子以查看或编辑样品信息</p>
+                            </div>
+                            
+                            <!-- 样品信息容器 -->
+                            <div id="sampleInfoContainer" class="sample-info-container" style="display: none;">
+                                <div class="form-group">
+                                    <label for="sampleName">样品名称 *</label>
+                                    <input type="text" id="sampleName" placeholder="输入样品名称" required="" autocomplete="off">
+                                </div>
+                                <div class="form-group">
+                                    <label for="sampleType">样品类型 *</label>
+                                    <select id="sampleType" required="">
+                                        <option value="">请选择样品类型</option>
+                                        <option value="酵母">酵母</option>
+                                        <option value="细菌">细菌</option>
+                                        <option value="种子液">种子液</option>
+                                        <option value="蛋白">蛋白</option>
+                                        <option value="质粒">质粒</option>
+                                        <option value="双酶切">双酶切</option>
+                                        <option value="抽提">抽提</option>
+                                        <option value="线性化">线性化</option>
+                                        <option value="其他">其他</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="sampleDate">存储日期</label>
+                                    <input type="date" id="sampleDate">
+                                </div>
+                                <div class="form-group">
+                                    <label for="sampleDescription">备注</label>
+                                    <textarea id="sampleDescription" placeholder="输入备注信息"></textarea>
+                                </div>
+                            </div>
+                            
+                            <div class="sample-actions">
+                                <div class="sample-actions-row">
+                                    <button id="saveSampleBtn" class="save-btn" disabled="">保存样品</button>
+                                    <button id="copySampleBtn" class="copy-btn" disabled="">复制样品</button>
+                                    <button id="moveSampleBtn" class="move-btn" disabled="">移动样品</button>
+                                </div>
+                                <div class="sample-actions-row sample-actions-row-secondary">
+                                    <button type="button" id="clearSampleBtn" class="clear-btn" disabled="">删除样品</button>
+                                    <button type="button" id="batchDeleteBtn" class="batch-delete-btn" title="进入批量删除模式；选好后再次点击，或按 Backspace 删除">批量删除</button>
+                                </div>
+                            </div>
+                            <div class="sample-type-legend">
+                                <h4>样品类型颜色图例</h4>
+                                <div class="legend-items">
+                                    <div class="legend-item">
+                                        <span class="legend-color" style="background-color: var(--sample-color-yeast);"></span>
+                                        <span>酵母</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <span class="legend-color" style="background-color: var(--sample-color-bacteria);"></span>
+                                        <span>细菌</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <span class="legend-color" style="background-color: var(--sample-color-seed);"></span>
+                                        <span>种子液</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <span class="legend-color" style="background-color: var(--sample-color-protein);"></span>
+                                        <span>蛋白</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <span class="legend-color" style="background-color: var(--sample-color-plasmid);"></span>
+                                        <span>质粒</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <span class="legend-color" style="background-color: var(--sample-color-double-digest);"></span>
+                                        <span>双酶切</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <span class="legend-color" style="background-color: var(--sample-color-extraction);"></span>
+                                        <span>抽提</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <span class="legend-color" style="background-color: var(--sample-color-linearized);"></span>
+                                        <span>线性化</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <span class="legend-color" style="background-color: var(--sample-color-other);"></span>
+                                        <span>其他</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast提示容器 -->
+    <div id="toastContainer" class="toast-container"></div>
+    
+    <!-- 首次访问使用说明模态框 -->
+    <div id="welcomeModal" class="modal" style="display: none;">
+        <div class="modal-content welcome-modal">
+            <span class="close" id="welcomeClose">×</span>
+            <h2>欢迎使用冻存盒管理工具 v2.0</h2>
+            <div class="welcome-content">
+                <div class="welcome-section">
+                    <h3>📋 使用说明</h3>
+                    <ul>
+                        <li><strong>创建冻存盒</strong>：点击左侧"新建冻存盒"按钮，填写信息后保存</li>
+                        <li><strong>管理样品</strong>：选中冻存盒后，点击格子可以添加/编辑样品信息</li>
+                        <li><strong>移动样品</strong>：选中样品后点击"移动样品"，然后点击目标格子完成移动或互换</li>
+                        <li><strong>复制样品</strong>：可使用按钮复制，也可用 Ctrl/Cmd+C、Ctrl/Cmd+V 快捷键</li>
+                        <li><strong>多选格子</strong>：Shift 连续选择，Ctrl/Cmd 非连续选择；Ctrl/Cmd+X 剪切，Ctrl/Cmd+Z 撤销</li>
+                        <li><strong>删除冻存盒</strong>：选中冻存盒后点击“删除冻存盒”，删除后24小时内可使用 Ctrl+Z 恢复</li>
+                        <li><strong>批量删除</strong>：点击“批量删除”进入选择模式，标记样品后点击“确认删除”；也可按 Backspace/Delete，删除后支持 Ctrl+Z 撤销</li>
+                        <li><strong>搜索筛选</strong>：可全局搜索样品位置，以格子高亮显示</li>
+                        <li><strong>离线运行</strong>：右键将网页另存为本地.html文件，即可离线运行</li>
+                    </ul>
+                </div>
+                <div class="welcome-section">
+                    <h3>⚠️ 注意事项</h3>
+                    <ul>
+                        <li>所有数据临时保存在浏览器本地不会上传服务器</li>
+                        <li>临时保存数据易丢失，请自行备份重要数据</li>
+                        <li>导出的CSV格式兼容Excel表格，但修改后的CSV文件可能无法导入，请尽量不对CSV文件进行手动编辑</li>
+                        <li>冻存盒删除记录会在浏览器本地缓存24小时；超过24小时后将自动清理且无法恢复</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button type="button" class="save-btn" id="welcomeConfirmBtn">开始使用</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 样品搜索无结果提示 -->
+    <div id="noSearchResultModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close" id="noSearchResultClose">×</span>
+            <h2>未匹配到样品</h2>
+            <p id="noSearchResultMessage" style="margin: 18px 0; line-height: 1.7; color: #555;"></p>
+            <div class="modal-buttons">
+                <button type="button" class="save-btn" id="noSearchResultConfirmBtn">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 冻存盒删除确认框：删除记录在本地保留24小时，可通过 Ctrl+Z 恢复 -->
+    <div id="deleteBoxConfirmModal" class="modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="deleteBoxConfirmTitle">
+        <div class="modal-content delete-confirm-content">
+            <div class="delete-confirm-icon" aria-hidden="true">!</div>
+            <h2 id="deleteBoxConfirmTitle">确认删除冻存盒</h2>
+            <p id="deleteBoxConfirmMessage" class="delete-confirm-message"></p>
+            <p class="delete-confirm-warning">是否确认删除？删除后24小时内可使用 Ctrl+Z 恢复，超过24小时后无法恢复。</p>
+            <div class="modal-buttons delete-confirm-actions">
+                <button type="button" class="cancel-btn" id="cancelPermanentDeleteBoxBtn">取消</button>
+                <button type="button" class="confirm-delete-box-btn" id="confirmPermanentDeleteBoxBtn">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 单个样品删除确认框：按钮与 Backspace/Delete 共用同一套独立逻辑 -->
+    <div id="singleSampleDeleteConfirmModal" class="modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="singleSampleDeleteConfirmTitle">
+        <div class="modal-content delete-confirm-content">
+            <div class="delete-confirm-icon" aria-hidden="true">!</div>
+            <h2 id="singleSampleDeleteConfirmTitle">确认删除样品</h2>
+            <p id="singleSampleDeleteConfirmMessage" class="delete-confirm-message"></p>
+            <p class="delete-confirm-warning">本次只删除当前格子中的一个样品，删除后可使用 Ctrl+Z 撤销。</p>
+            <div class="modal-buttons delete-confirm-actions">
+                <button type="button" class="cancel-btn" id="cancelSingleSampleDeleteBtn">取消</button>
+                <button type="button" class="confirm-delete-box-btn" id="confirmSingleSampleDeleteBtn">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 样品批量删除确认框：独立重构，不影响页面布局 -->
+    <div id="batchSampleDeleteConfirmModal" class="modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="batchSampleDeleteConfirmTitle">
+        <div class="modal-content delete-confirm-content">
+            <div class="delete-confirm-icon" aria-hidden="true">!</div>
+            <h2 id="batchSampleDeleteConfirmTitle">确认批量删除样品</h2>
+            <p id="batchSampleDeleteConfirmMessage" class="delete-confirm-message"></p>
+            <p class="delete-confirm-warning">删除后可使用 Ctrl+Z 连续撤销。</p>
+            <div class="modal-buttons delete-confirm-actions">
+                <button type="button" class="cancel-btn" id="cancelBatchSampleDeleteBtn">返回选择</button>
+                <button type="button" class="confirm-delete-box-btn" id="confirmBatchSampleDeleteBtn">确认删除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新建/编辑冻存盒模态框 -->
+    <div id="boxModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close">×</span>
+            <h2 id="modalTitle">新建冻存盒</h2>
+            <form id="boxForm">
+                <div class="form-group">
+                    <label for="boxName">冻存盒名称 *</label>
+                    <input type="text" id="boxName" required="">
+                </div>
+                <div class="form-group">
+                    <label for="boxSpec">规格</label>
+                    <select id="boxSpec" required="">
+                        <option value="9x9">9×9</option>
+                        <option value="8x12">8×12</option>
+                        <option value="10x10">10×10</option>
+                        <option value="5x10">5×10</option>
+                        <option value="6x12">6×12</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="boxLocation">储存条件</label>
+                    <select id="boxLocation" required="">
+                        <option value="液氮">液氮</option>
+                        <option value="-20">-20℃</option>
+                        <option value="-80">-80℃</option>
+                        <option value="4度">4℃</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="boxDescription">描述</label>
+                    <textarea id="boxDescription"></textarea>
+                </div>
+                <div class="modal-buttons">
+                    <button type="submit" class="save-btn">保存</button>
+                    <button type="button" class="cancel-btn" id="boxCancelBtn">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+
+
+    <script>
+        // 冻存盒管理类使用说明
+        class CryoBoxManager {
+            constructor() {
+                this.boxes = this.loadBoxes();
+                this.currentEditBoxId = null;
+                this.currentSampleBoxId = null;
+                this.currentSampleCellIndex = null;
+                this.currentSelectedBoxId = null;
+                this.currentSelectedCellIndex = null;
+                this.selectedCellIndices = new Set(); // 当前多选格子索引
+                this.selectionAnchorIndex = null; // Shift连续选择锚点
+                this.clipboard = null; // 快捷键复制/剪切板
+                this.undoStack = []; // 撤销栈
+                this.maxUndoSteps = 50;
+                this.sortMode = localStorage.getItem('cryoBoxSortMode') || 'name';
+                // 兼容旧版本保存的“按创建时间排序”，自动迁移为“按修改时间排序”
+                if (this.sortMode === 'createdAt') {
+                    this.sortMode = 'updatedAt';
+                    localStorage.setItem('cryoBoxSortMode', 'updatedAt');
+                }
+                this.sortAscending = localStorage.getItem('cryoBoxSortDirection') !== 'desc';
+                this.copiedSample = null; // 存储按钮复制的样品信息
+                this.isCopyMode = false; // 复制模式状态
+                // 批量删除模块使用独立状态对象，不再复用旧逻辑
+                this.batchDeleteState = {
+                    active: false,
+                    boxId: null,
+                    selectedIndices: new Set(),
+                    dialogOpen: false
+                };
+                this.sampleSearchTerm = ''; // 样品搜索关键词
+                this.searchResults = []; // 搜索结果
+                this.isFormModified = false; // 表单是否被修改过
+                this.isMoveMode = false; // 移动模式状态
+                this.moveSourceBoxId = null; // 移动源格子所在的冻存盒ID
+                this.moveSourceCellIndex = null; // 移动源格子索引
+                this.pendingSingleSampleDelete = null; // 等待确认删除的单个样品
+                this.pendingPermanentDeleteBoxId = null; // 等待删除的冻存盒ID
+                this.deletedBoxCacheKey = 'cryoDeletedBoxUndoCacheV1';
+                this.deletedBoxUndoWindowMs = 24 * 60 * 60 * 1000;
+                this.deletedBoxCache = this.loadDeletedBoxUndoCache(); // 24小时冻存盒删除缓存
+                this.initEventListeners();
+                this.renderBoxList();
+                this.checkFirstVisit();
+                this.updateSampleButtonsState(); // 初始化按钮状态
+                this.updateBatchDeleteButtonState();
+            }
+            
+            // 从localStorage加载冻存盒数据，并补齐旧数据缺少的创建时间
+            loadBoxes() {
+                try {
+                    const stored = localStorage.getItem('cryoBoxes');
+                    const boxes = stored ? JSON.parse(stored) : [];
+                    if (!Array.isArray(boxes)) return [];
+
+                    return boxes.map((box, index) => {
+                        let fallbackCreatedAt = box.createdAt || box.updatedAt;
+                        if (!fallbackCreatedAt && /^\d{10,}$/.test(String(box.id || ''))) {
+                            const idDate = new Date(Number(box.id));
+                            if (!Number.isNaN(idDate.getTime())) {
+                                fallbackCreatedAt = idDate.toISOString();
+                            }
+                        }
+                        fallbackCreatedAt = fallbackCreatedAt || new Date(index).toISOString();
+
+                        return {
+                            ...box,
+                            description: box.description || '',
+                            cells: Array.isArray(box.cells) ? box.cells : [],
+                            createdAt: fallbackCreatedAt,
+                            updatedAt: box.updatedAt || fallbackCreatedAt
+                        };
+                    });
+                } catch (error) {
+                    console.error('读取冻存盒数据失败：', error);
+                    return [];
+                }
+            }
+            
+            // 保存冻存盒数据到localStorage
+            saveBoxes() {
+                localStorage.setItem('cryoBoxes', JSON.stringify(this.boxes));
+            }
+            
+            // 初始化事件监听器
+            initEventListeners() {
+                // 使用指南按钮
+                document.getElementById('helpBtn').addEventListener('click', () => {
+                    this.showWelcomeModal();
+                });
+                
+                // 新建冻存盒按钮
+                document.getElementById('newBoxBtn').addEventListener('click', () => {
+                    this.currentEditBoxId = null;
+                    this.showBoxModal();
+                });
+                
+                // 导出CSV按钮
+                document.getElementById('exportBtn').addEventListener('click', () => {
+                    this.exportToCSV();
+                });
+                
+                // 导入CSV按钮
+                document.getElementById('importBtn').addEventListener('click', () => {
+                    this.importFromCSV();
+                });
+                
+                // 搜索功能
+                document.getElementById('searchInput').addEventListener('input', () => {
+                    this.renderBoxList();
+                });
+                
+                // 位置筛选
+                document.getElementById('locationSelect').addEventListener('change', () => {
+                    this.renderBoxList();
+                });
+                
+                // 样品搜索：点击按钮或按回车触发，避免输入过程中反复弹窗
+                const sampleSearchInput = document.getElementById('sampleSearchInput');
+                sampleSearchInput.addEventListener('input', (e) => {
+                    if (!e.target.value.trim()) {
+                        this.searchSamples('', false);
+                    }
+                });
+                sampleSearchInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        this.searchSamples(e.target.value, true);
+                    }
+                });
+                document.getElementById('sampleSearchBtn').addEventListener('click', () => {
+                    this.searchSamples(sampleSearchInput.value, true);
+                });
+                
+                // 清除样品搜索
+                document.getElementById('clearSampleSearchBtn').addEventListener('click', () => {
+                    sampleSearchInput.value = '';
+                    this.searchSamples('', false);
+                });
+
+                // 冻存盒排序
+                const sortSelect = document.getElementById('sortSelect');
+                sortSelect.value = this.sortMode;
+                sortSelect.addEventListener('change', (e) => {
+                    this.sortMode = e.target.value;
+                    localStorage.setItem('cryoBoxSortMode', this.sortMode);
+                    this.renderBoxList();
+                });
+                document.getElementById('sortDirectionBtn').addEventListener('click', () => {
+                    this.sortAscending = !this.sortAscending;
+                    localStorage.setItem('cryoBoxSortDirection', this.sortAscending ? 'asc' : 'desc');
+                    this.updateSortDirectionButton();
+                    this.renderBoxList();
+                });
+                this.updateSortDirectionButton();
+                
+                // 冻存盒表单提交
+                document.getElementById('boxForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.saveBox();
+                });
+                
+
+                
+                // 编辑冻存盒按钮
+                document.getElementById('editBoxBtn').addEventListener('click', () => {
+                    if (this.currentSelectedBoxId) {
+                        const box = this.boxes.find(b => b.id === this.currentSelectedBoxId);
+                        if (box) {
+                            this.showBoxModal(box);
+                        }
+                    }
+                });
+                
+                // 冻存盒删除功能：删除快照保留24小时，并支持 Ctrl/Cmd+Z 恢复
+                document.getElementById('permanentDeleteBoxBtn').addEventListener('click', () => {
+                    this.requestPermanentDeleteCurrentBox();
+                });
+                document.getElementById('cancelPermanentDeleteBoxBtn').addEventListener('click', () => {
+                    this.closePermanentDeleteBoxDialog();
+                });
+                document.getElementById('confirmPermanentDeleteBoxBtn').addEventListener('click', () => {
+                    this.executePermanentDeleteBox();
+                });
+                const deleteConfirmModal = document.getElementById('deleteBoxConfirmModal');
+                deleteConfirmModal.addEventListener('click', (event) => {
+                    if (event.target === deleteConfirmModal) {
+                        this.closePermanentDeleteBoxDialog();
+                    }
+                });
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape' && deleteConfirmModal.style.display === 'block') {
+                        this.closePermanentDeleteBoxDialog();
+                    }
+                });
+
+                // 点击冻存盒格子周围的空白区域：取消格子选中，并清除 Ctrl+C / Ctrl+X 的虚线复制源状态
+                const selectedBoxGridContainer = document.querySelector('.selected-box-grid-container');
+                selectedBoxGridContainer.addEventListener('click', (event) => {
+                    if (event.target.closest('.grid-cell-large')) return;
+
+                    // 空白处相当于取消当前键盘剪贴板，虚线外框立即消失；之后需要复制时可再次按 Ctrl+C
+                    this.clearKeyboardClipboard(false);
+
+                    if (this.batchDeleteState.active || this.isMoveMode) return;
+                    if (this.isCopyMode) {
+                        this.exitCopyMode();
+                        return;
+                    }
+                    if (this.currentSampleCellIndex !== null || this.selectedCellIndices.size > 0) {
+                        this.deselectCell(true);
+                    }
+                });
+                
+                // 取消按钮
+                document.getElementById('boxCancelBtn').addEventListener('click', () => {
+                    document.getElementById('boxModal').style.display = 'none';
+                });
+                
+                // 保存样品按钮
+                document.getElementById('saveSampleBtn').addEventListener('click', () => {
+                    this.saveSample();
+                });
+                
+                // 样品表单修改事件监听器
+                document.getElementById('sampleName').addEventListener('input', () => {
+                    this.isFormModified = true;
+                });
+                
+                document.getElementById('sampleType').addEventListener('change', () => {
+                    this.isFormModified = true;
+                });
+                
+                document.getElementById('sampleDate').addEventListener('change', () => {
+                    this.isFormModified = true;
+                });
+                
+                document.getElementById('sampleDescription').addEventListener('input', () => {
+                    this.isFormModified = true;
+                });
+                
+                // 复制样品按钮
+                document.getElementById('copySampleBtn').addEventListener('click', () => {
+                    if (this.isCopyMode) {
+                        // 退出复制模式
+                        this.exitCopyMode();
+                    } else {
+                        this.copySample();
+                    }
+                });
+                
+                // 移动样品按钮
+                document.getElementById('moveSampleBtn').addEventListener('click', () => {
+                    if (this.isMoveMode) {
+                        // 退出移动模式
+                        this.exitMoveMode();
+                    } else {
+                        this.enterMoveMode();
+                    }
+                });
+                
+                // 删除单个样品：按钮与 Backspace/Delete 共用同一套独立删除流程
+                document.getElementById('clearSampleBtn').addEventListener('click', (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this.requestSingleSampleDelete('button');
+                });
+
+                const singleSampleDeleteModal = document.getElementById('singleSampleDeleteConfirmModal');
+                document.getElementById('cancelSingleSampleDeleteBtn').addEventListener('click', () => {
+                    this.closeSingleSampleDeleteDialog();
+                });
+                document.getElementById('confirmSingleSampleDeleteBtn').addEventListener('click', () => {
+                    this.confirmSingleSampleDelete();
+                });
+                singleSampleDeleteModal.addEventListener('click', (event) => {
+                    if (event.target === singleSampleDeleteModal) this.closeSingleSampleDeleteDialog();
+                });
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape' && this.pendingSingleSampleDelete) {
+                        this.closeSingleSampleDeleteDialog();
+                    }
+                });
+                
+                // 批量删除按钮：全新独立实现
+                const batchDeleteBtn = document.getElementById('batchDeleteBtn');
+                batchDeleteBtn.disabled = false;
+                batchDeleteBtn.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this.handleBatchDeleteButton();
+                });
+
+                // 批量删除确认弹窗
+                const batchDeleteModal = document.getElementById('batchSampleDeleteConfirmModal');
+                document.getElementById('cancelBatchSampleDeleteBtn').addEventListener('click', () => {
+                    this.closeBatchDeleteDialog();
+                });
+                document.getElementById('confirmBatchSampleDeleteBtn').addEventListener('click', () => {
+                    this.confirmBatchDelete();
+                });
+                batchDeleteModal.addEventListener('click', (event) => {
+                    if (event.target === batchDeleteModal) this.closeBatchDeleteDialog();
+                });
+                document.addEventListener('keydown', (event) => {
+                    if (event.key !== 'Escape') return;
+                    if (this.batchDeleteState.dialogOpen) {
+                        this.closeBatchDeleteDialog();
+                    } else if (this.batchDeleteState.active) {
+                        this.exitBatchDeleteMode(true);
+                    }
+                });
+                
+                // 模态框关闭按钮
+                const modals = document.querySelectorAll('.modal');
+                const closeBtns = document.querySelectorAll('.close');
+                
+                closeBtns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        modals.forEach(modal => {
+                            modal.style.display = 'none';
+                        });
+                    });
+                });
+
+                document.getElementById('noSearchResultConfirmBtn').addEventListener('click', () => {
+                    document.getElementById('noSearchResultModal').style.display = 'none';
+                });
+
+                // Excel式快捷键（输入框内保留浏览器原生复制粘贴行为）
+                document.addEventListener('keydown', (event) => this.handleKeyboardShortcuts(event));
+            }
+            
+            // 显示新建/编辑冻存盒模态框
+            showBoxModal(box = null) {
+                const modal = document.getElementById('boxModal');
+                const title = document.getElementById('modalTitle');
+                const form = document.getElementById('boxForm');
+                const boxSpecSelect = document.getElementById('boxSpec');
+                
+                if (box) {
+                    title.textContent = '编辑冻存盒';
+                    document.getElementById('boxName').value = box.name;
+                    document.getElementById('boxSpec').value = box.spec;
+                    boxSpecSelect.disabled = true;
+                    document.getElementById('boxLocation').value = box.location;
+                    document.getElementById('boxDescription').value = box.description;
+                    this.currentEditBoxId = box.id;
+                } else {
+                    title.textContent = '新建冻存盒';
+                    form.reset();
+                    boxSpecSelect.disabled = false;
+                    this.currentEditBoxId = null;
+                }
+                
+                modal.style.display = 'block';
+            }
+            
+            // 保存冻存盒
+            saveBox() {
+                const name = document.getElementById('boxName').value;
+                const spec = document.getElementById('boxSpec').value;
+                const location = document.getElementById('boxLocation').value;
+                const description = document.getElementById('boxDescription').value;
+
+                this.pushUndoState(this.currentEditBoxId ? '编辑冻存盒' : '新建冻存盒');
+                
+                if (this.currentEditBoxId) {
+                    // 编辑现有冻存盒
+                    const box = this.boxes.find(b => b.id === this.currentEditBoxId);
+                    if (box) {
+                        box.name = name;
+                        box.spec = spec;
+                        box.location = location;
+                        box.description = description;
+                        box.updatedAt = new Date().toISOString();
+                    }
+                } else {
+                    // 新建冻存盒
+                    const [rows, cols] = spec.split('x').map(Number);
+                    const newBox = {
+                        id: Date.now().toString(),
+                        name: name,
+                        spec: spec,
+                        location: location,
+                        description: description,
+                        rows: rows,
+                        cols: cols,
+                        cells: Array(rows * cols).fill(null),
+                        createdAt: new Date().toISOString(),
+                        updatedAt: new Date().toISOString()
+                    };
+                    this.boxes.push(newBox);
+                    // 新建后自动选中
+                    this.currentSelectedBoxId = newBox.id;
+                }
+                
+                this.saveBoxes();
+                this.renderBoxList();
+                this.renderSelectedBox();
+                document.getElementById('boxModal').style.display = 'none';
+            }
+            
+            // 读取并清理24小时冻存盒删除缓存
+            loadDeletedBoxUndoCache() {
+                try {
+                    const stored = localStorage.getItem(this.deletedBoxCacheKey);
+                    const entries = stored ? JSON.parse(stored) : [];
+                    if (!Array.isArray(entries)) return [];
+                    const cutoff = Date.now() - this.deletedBoxUndoWindowMs;
+                    const validEntries = entries
+                        .filter(entry => entry && entry.box && Number(entry.deletedAt) >= cutoff)
+                        .sort((a, b) => Number(a.deletedAt) - Number(b.deletedAt));
+                    if (validEntries.length !== entries.length) {
+                        localStorage.setItem(this.deletedBoxCacheKey, JSON.stringify(validEntries));
+                    }
+                    return validEntries;
+                } catch (error) {
+                    console.error('读取冻存盒删除缓存失败：', error);
+                    return [];
+                }
+            }
+
+            // 清理超过24小时的缓存；返回仍然有效的记录
+            pruneDeletedBoxUndoCache() {
+                const cutoff = Date.now() - this.deletedBoxUndoWindowMs;
+                this.deletedBoxCache = (Array.isArray(this.deletedBoxCache) ? this.deletedBoxCache : [])
+                    .filter(entry => entry && entry.box && Number(entry.deletedAt) >= cutoff)
+                    .sort((a, b) => Number(a.deletedAt) - Number(b.deletedAt));
+                try {
+                    localStorage.setItem(this.deletedBoxCacheKey, JSON.stringify(this.deletedBoxCache));
+                } catch (error) {
+                    console.error('清理冻存盒删除缓存失败：', error);
+                }
+                return this.deletedBoxCache;
+            }
+
+            // 将一个完整冻存盒快照写入24小时本地缓存
+            cacheDeletedBoxForUndo(box, originalIndex) {
+                this.pruneDeletedBoxUndoCache();
+                const entry = {
+                    cacheId: `${Date.now()}-${String(box.id)}-${Math.random().toString(36).slice(2, 9)}`,
+                    box: this.cloneData(box),
+                    originalIndex,
+                    deletedAt: Date.now()
+                };
+                this.deletedBoxCache.push(entry);
+
+                // 若浏览器空间不足，逐步丢弃最旧记录后重试；当前删除仍可在本页面会话中撤销
+                while (this.deletedBoxCache.length > 0) {
+                    try {
+                        localStorage.setItem(this.deletedBoxCacheKey, JSON.stringify(this.deletedBoxCache));
+                        return entry;
+                    } catch (error) {
+                        console.warn('冻存盒删除缓存空间不足，正在清理最旧记录：', error);
+                        if (this.deletedBoxCache.length === 1) {
+                            this.deletedBoxCache = [];
+                            try { localStorage.removeItem(this.deletedBoxCacheKey); } catch (_) {}
+                            return null;
+                        }
+                        this.deletedBoxCache.shift();
+                    }
+                }
+                return null;
+            }
+
+            // 删除指定缓存记录，避免已恢复的冻存盒被再次重复恢复
+            removeDeletedBoxUndoCacheEntry(cacheId, boxId = null) {
+                this.pruneDeletedBoxUndoCache();
+                let removed = false;
+                for (let index = this.deletedBoxCache.length - 1; index >= 0; index--) {
+                    const entry = this.deletedBoxCache[index];
+                    const cacheMatches = cacheId && entry.cacheId === cacheId;
+                    const boxMatches = !cacheId && boxId !== null && String(entry.box?.id) === String(boxId);
+                    if (cacheMatches || boxMatches) {
+                        this.deletedBoxCache.splice(index, 1);
+                        removed = true;
+                        break;
+                    }
+                }
+                if (removed) {
+                    try {
+                        localStorage.setItem(this.deletedBoxCacheKey, JSON.stringify(this.deletedBoxCache));
+                    } catch (error) {
+                        console.error('更新冻存盒删除缓存失败：', error);
+                    }
+                }
+            }
+
+            // 页面重新打开后，仍可从24小时缓存恢复最近删除的冻存盒
+            restoreMostRecentDeletedBoxFromCache() {
+                this.pruneDeletedBoxUndoCache();
+
+                while (this.deletedBoxCache.length > 0) {
+                    const entry = this.deletedBoxCache[this.deletedBoxCache.length - 1];
+                    if (!entry?.box) {
+                        this.deletedBoxCache.pop();
+                        continue;
+                    }
+
+                    const restoredBox = this.cloneData(entry.box);
+                    if (this.boxes.some(box => String(box.id) === String(restoredBox.id))) {
+                        // 极少数情况下原ID已被重新占用，使用新ID避免覆盖现有冻存盒
+                        restoredBox.id = `${Date.now()}-restored-${Math.random().toString(36).slice(2, 7)}`;
+                        restoredBox.name = `${restoredBox.name}（恢复）`;
+                    }
+
+                    const insertIndex = Math.max(0, Math.min(Number(entry.originalIndex) || 0, this.boxes.length));
+                    this.boxes.splice(insertIndex, 0, restoredBox);
+                    this.deletedBoxCache.pop();
+                    try {
+                        localStorage.setItem(this.deletedBoxCacheKey, JSON.stringify(this.deletedBoxCache));
+                    } catch (error) {
+                        console.error('保存冻存盒删除缓存失败：', error);
+                    }
+
+                    this.currentSelectedBoxId = restoredBox.id;
+                    this.currentSampleBoxId = null;
+                    this.currentSampleCellIndex = null;
+                    this.currentSelectedCellIndex = null;
+                    this.selectedCellIndices.clear();
+                    this.selectionAnchorIndex = null;
+                    this.isFormModified = false;
+                    this.isCopyMode = false;
+                    this.isMoveMode = false;
+                    this.closeBatchDeleteDialog();
+                    this.resetBatchDeleteState();
+
+                    this.saveBoxes();
+                    this.renderBoxList();
+                    this.renderSelectedBox();
+                    this.selectBox(restoredBox.id);
+                    this.updateCopyButtonState();
+                    this.updateMoveButtonState();
+                    this.updateBatchDeleteButtonState();
+                    this.updateVisualizationPanel();
+                    this.showToast(`已恢复冻存盒“${restoredBox.name}”（来自24小时删除缓存）`, 'success');
+                    return true;
+                }
+
+                try { localStorage.setItem(this.deletedBoxCacheKey, '[]'); } catch (_) {}
+                return false;
+            }
+
+            // 请求删除当前选中的冻存盒
+            requestPermanentDeleteCurrentBox() {
+                if (!this.currentSelectedBoxId) {
+                    this.showToast('请先选择要删除的冻存盒', 'warning');
+                    return;
+                }
+                this.openPermanentDeleteBoxDialog(this.currentSelectedBoxId);
+            }
+
+            // 打开独立的删除确认弹窗
+            openPermanentDeleteBoxDialog(boxId) {
+                const box = this.boxes.find(item => String(item.id) === String(boxId));
+                if (!box) {
+                    this.showToast('找不到要删除的冻存盒，请刷新后重试', 'error');
+                    return;
+                }
+
+                this.pendingPermanentDeleteBoxId = box.id;
+                document.getElementById('deleteBoxConfirmMessage').textContent = `即将删除冻存盒“${box.name}”。删除记录将在本浏览器保留24小时。`;
+                const modal = document.getElementById('deleteBoxConfirmModal');
+                modal.style.display = 'block';
+                setTimeout(() => document.getElementById('confirmPermanentDeleteBoxBtn').focus(), 0);
+            }
+
+            // 关闭删除确认弹窗并清空待删除状态
+            closePermanentDeleteBoxDialog() {
+                document.getElementById('deleteBoxConfirmModal').style.display = 'none';
+                this.pendingPermanentDeleteBoxId = null;
+            }
+
+            // 执行删除：当前会话进入撤销栈，同时完整快照在本地缓存24小时
+            executePermanentDeleteBox() {
+                const boxId = this.pendingPermanentDeleteBoxId;
+                if (boxId === null || boxId === undefined) {
+                    this.closePermanentDeleteBoxDialog();
+                    this.showToast('删除请求已失效，请重新选择冻存盒', 'warning');
+                    return;
+                }
+
+                const deleteIndex = this.boxes.findIndex(item => String(item.id) === String(boxId));
+                if (deleteIndex === -1) {
+                    this.closePermanentDeleteBoxDialog();
+                    this.showToast('冻存盒不存在，可能已经被删除', 'warning');
+                    return;
+                }
+
+                const deletedBox = this.boxes[deleteIndex];
+                const cacheEntry = this.cacheDeletedBoxForUndo(deletedBox, deleteIndex);
+                this.pushUndoState('删除冻存盒', {
+                    actionType: 'delete-box',
+                    deletedBoxId: String(boxId),
+                    deletedBoxCacheId: cacheEntry?.cacheId || null
+                });
+                this.boxes.splice(deleteIndex, 1);
+
+                // 清理与被删除冻存盒关联的选择、剪贴板、搜索及操作模式
+                if (this.clipboard && String(this.clipboard.sourceBoxId) === String(boxId)) {
+                    this.clipboard = null;
+                }
+                this.copiedSample = null;
+                this.isCopyMode = false;
+                this.isMoveMode = false;
+                this.closeBatchDeleteDialog();
+                this.resetBatchDeleteState();
+                this.searchResults = this.searchResults.filter(result => String(result.boxId) !== String(boxId));
+                this.currentSampleBoxId = null;
+                this.currentSampleCellIndex = null;
+                this.currentSelectedCellIndex = null;
+                this.selectedCellIndices.clear();
+                this.selectionAnchorIndex = null;
+                this.isFormModified = false;
+
+                // 删除后优先选中相邻冻存盒；若没有剩余冻存盒则显示空状态
+                const nextBox = this.boxes[deleteIndex] || this.boxes[deleteIndex - 1] || null;
+                this.currentSelectedBoxId = nextBox ? nextBox.id : null;
+
+                this.saveBoxes();
+                this.closePermanentDeleteBoxDialog();
+                this.renderBoxList();
+                this.updateCopyButtonState();
+                this.updateMoveButtonState();
+                this.updateBatchDeleteButtonState();
+                this.updateVisualizationPanel();
+
+                if (nextBox) {
+                    this.selectBox(nextBox.id);
+                } else {
+                    this.renderSelectedBox();
+                    this.deselectCell(false);
+                }
+
+                this.showToast(
+                    cacheEntry
+                        ? `冻存盒“${deletedBox.name}”已删除，24小时内可按 Ctrl+Z 恢复`
+                        : `冻存盒“${deletedBox.name}”已删除；本地缓存空间不足，请在关闭页面前按 Ctrl+Z 恢复`,
+                    cacheEntry ? 'success' : 'warning'
+                );
+            }
+            
+            // 显示样品信息模态框
+            showSampleModal(boxId, cellIndex) {
+                this.currentSampleBoxId = boxId;
+                this.currentSampleCellIndex = cellIndex;
+                
+                const modal = document.getElementById('sampleModal');
+                const form = document.getElementById('sampleForm');
+                const box = this.boxes.find(b => b.id === boxId);
+                const cell = box.cells[cellIndex];
+                
+                document.getElementById('boxId').value = boxId;
+                document.getElementById('cellIndex').value = cellIndex;
+                
+                if (cell) {
+                    document.getElementById('sampleName').value = cell.name || '';
+                    document.getElementById('sampleId').value = cell.id || '';
+                    document.getElementById('sampleType').value = cell.type || '';
+                    document.getElementById('sampleDate').value = cell.date || '';
+                    document.getElementById('sampleDescription').value = cell.description || '';
+                } else {
+                    form.reset();
+                }
+                
+                modal.style.display = 'block';
+            }
+            
+            // 保存样品信息
+            saveSample() {
+                if (!this.currentSampleBoxId || this.currentSampleCellIndex === null) {
+                    this.showToast('请先选择一个格子', 'warning');
+                    return;
+                }
+                
+                const boxId = this.currentSampleBoxId;
+                const cellIndex = this.currentSampleCellIndex;
+                const box = this.boxes.find(b => b.id === boxId);
+                
+                if (!box) {
+                    this.showToast('找不到对应的冻存盒，请刷新页面重试', 'error');
+                    return;
+                }
+                
+                const sampleName = document.getElementById('sampleName').value.trim();
+                const sampleType = document.getElementById('sampleType').value.trim();
+                
+                // 验证样品名称和类型不能为空
+                if (!sampleName) {
+                    this.showToast('样品名称不能为空', 'error');
+                    document.getElementById('sampleName').focus();
+                    return;
+                }
+                
+                if (!sampleType) {
+                    this.showToast('样品类型不能为空', 'error');
+                    document.getElementById('sampleType').focus();
+                    return;
+                }
+                
+                const sampleData = {
+                    name: sampleName,
+                    type: sampleType,
+                    date: document.getElementById('sampleDate').value || new Date().toISOString().split('T')[0],
+                    description: document.getElementById('sampleDescription').value,
+                    updatedAt: new Date().toISOString()
+                };
+                
+                this.pushUndoState('保存样品');
+                box.cells[cellIndex] = sampleData;
+                box.updatedAt = new Date().toISOString();
+                
+                this.saveBoxes();
+                this.renderSelectedBox();
+                
+                // 重置表单修改状态
+                this.isFormModified = false;
+                
+                this.showToast('样品信息已保存', 'success');
+            }
+            
+            // ===== 单个样品删除模块开始 =====
+            resolveSingleSampleDeleteTarget() {
+                if (this.currentSampleBoxId === null || this.currentSampleCellIndex === null) {
+                    return { error: '请先点击一个有样品的格子' };
+                }
+
+                const boxIndex = this.boxes.findIndex(box => String(box.id) === String(this.currentSampleBoxId));
+                if (boxIndex < 0) {
+                    return { error: '找不到对应的冻存盒，请刷新页面重试' };
+                }
+
+                const box = this.boxes[boxIndex];
+                const cellIndex = Number(this.currentSampleCellIndex);
+                if (!Number.isInteger(cellIndex) || cellIndex < 0 || cellIndex >= box.cells.length) {
+                    return { error: '当前格子位置无效，请重新选择' };
+                }
+
+                const sample = box.cells[cellIndex];
+                if (!sample) {
+                    return { error: '当前格子没有样品信息' };
+                }
+
+                return { box, boxIndex, cellIndex, sample };
+            }
+
+            requestSingleSampleDelete(source = 'button') {
+                if (this.batchDeleteState.active) {
+                    this.showToast('当前处于批量删除模式，请先完成或取消批量删除', 'warning');
+                    return;
+                }
+
+                const target = this.resolveSingleSampleDeleteTarget();
+                if (target.error) {
+                    this.showToast(target.error, 'warning');
+                    return;
+                }
+
+                this.pendingSingleSampleDelete = {
+                    boxId: target.box.id,
+                    cellIndex: target.cellIndex,
+                    sampleName: target.sample.name || '未命名样品',
+                    source
+                };
+
+                document.getElementById('singleSampleDeleteConfirmMessage').textContent =
+                    `将删除冻存盒“${target.box.name}”中位置 ${target.cellIndex + 1} 的样品“${target.sample.name || '未命名样品'}”。`;
+                document.getElementById('singleSampleDeleteConfirmModal').style.display = 'block';
+                setTimeout(() => document.getElementById('confirmSingleSampleDeleteBtn').focus(), 0);
+            }
+
+            closeSingleSampleDeleteDialog() {
+                document.getElementById('singleSampleDeleteConfirmModal').style.display = 'none';
+                this.pendingSingleSampleDelete = null;
+            }
+
+            confirmSingleSampleDelete() {
+                const pending = this.pendingSingleSampleDelete;
+                if (!pending) return;
+
+                const box = this.boxes.find(item => String(item.id) === String(pending.boxId));
+                const cellIndex = Number(pending.cellIndex);
+                if (!box || !Number.isInteger(cellIndex) || !box.cells[cellIndex]) {
+                    this.closeSingleSampleDeleteDialog();
+                    this.showToast('样品已不存在或位置已发生变化，请重新选择', 'warning');
+                    this.renderSelectedBox();
+                    return;
+                }
+
+                const deletedName = box.cells[cellIndex].name || '未命名样品';
+                this.pushUndoState('删除单个样品');
+                box.cells[cellIndex] = null;
+                box.updatedAt = new Date().toISOString();
+
+                // 保留当前空格子的选中状态，便于继续录入；不影响 Ctrl+Z 恢复。
+                this.currentSelectedBoxId = box.id;
+                this.currentSampleBoxId = box.id;
+                this.currentSampleCellIndex = cellIndex;
+                this.currentSelectedCellIndex = cellIndex;
+                this.selectedCellIndices = new Set([cellIndex]);
+                this.selectionAnchorIndex = cellIndex;
+                this.isFormModified = false;
+
+                this.closeSingleSampleDeleteDialog();
+                this.saveBoxes();
+                this.renderBoxList();
+                this.renderSelectedBox();
+                this.showCellInForm(box.id, cellIndex);
+                this.applySelectionStyles();
+                this.updateSampleButtonsState();
+                this.showToast(`已删除样品“${deletedName}”，可按 Ctrl+Z 撤销`, 'success');
+            }
+
+            // 兼容旧调用：统一进入新的单样品删除流程。
+            clearSample() {
+                this.requestSingleSampleDelete('legacy');
+            }
+            // ===== 单个样品删除模块结束 =====
+
+            // ===== 全新批量删除模块开始 =====
+            resetBatchDeleteState() {
+                this.batchDeleteState.active = false;
+                this.batchDeleteState.boxId = null;
+                this.batchDeleteState.selectedIndices = new Set();
+                this.batchDeleteState.dialogOpen = false;
+            }
+
+            isBatchDeleteCellSelected(boxId, cellIndex) {
+                return this.batchDeleteState.active
+                    && String(this.batchDeleteState.boxId) === String(boxId)
+                    && this.batchDeleteState.selectedIndices.has(Number(cellIndex));
+            }
+
+            enterBatchDeleteMode() {
+                const box = this.boxes.find(item => String(item.id) === String(this.currentSelectedBoxId));
+                if (!box) {
+                    this.showToast('请先选择一个冻存盒', 'warning');
+                    return;
+                }
+
+                this.clearKeyboardClipboard(false);
+                this.copiedSample = null;
+                this.isCopyMode = false;
+                this.isMoveMode = false;
+                this.batchDeleteState.active = true;
+                this.batchDeleteState.boxId = box.id;
+                this.batchDeleteState.selectedIndices = new Set();
+                this.batchDeleteState.dialogOpen = false;
+                this.deselectCell(false);
+                this.updateBatchDeleteButtonState();
+                this.updateVisualizationPanel();
+                this.renderSelectedBox();
+                this.showToast('批量删除模式：点击有样品的格子进行标记', 'info');
+            }
+
+            exitBatchDeleteMode(showToast = false) {
+                this.closeBatchDeleteDialog();
+                this.resetBatchDeleteState();
+                this.updateBatchDeleteButtonState();
+                this.updateVisualizationPanel();
+                this.renderSelectedBox();
+                if (showToast) this.showToast('已退出批量删除模式', 'info');
+            }
+
+            handleBatchDeleteButton() {
+                if (!this.batchDeleteState.active) {
+                    this.enterBatchDeleteMode();
+                    return;
+                }
+
+                if (this.batchDeleteState.selectedIndices.size === 0) {
+                    this.exitBatchDeleteMode(true);
+                    return;
+                }
+
+                this.openBatchDeleteDialog('button');
+            }
+
+            toggleBatchDeleteCell(boxId, cellIndex) {
+                if (!this.batchDeleteState.active) return;
+                if (String(this.batchDeleteState.boxId) !== String(boxId)) {
+                    this.showToast('批量删除只能在当前冻存盒中进行', 'warning');
+                    return;
+                }
+
+                const box = this.boxes.find(item => String(item.id) === String(boxId));
+                const index = Number(cellIndex);
+                if (!box || !Number.isInteger(index) || !box.cells[index]) {
+                    this.showToast('空格子中没有可删除的样品', 'warning');
+                    return;
+                }
+
+                if (this.batchDeleteState.selectedIndices.has(index)) {
+                    this.batchDeleteState.selectedIndices.delete(index);
+                } else {
+                    this.batchDeleteState.selectedIndices.add(index);
+                }
+
+                this.renderSelectedBox();
+                this.updateBatchDeleteButtonState();
+                this.updateVisualizationPanel();
+            }
+
+            getBatchDeleteTargets() {
+                if (!this.batchDeleteState.active) return [];
+                const box = this.boxes.find(item => String(item.id) === String(this.batchDeleteState.boxId));
+                if (!box) return [];
+
+                return Array.from(this.batchDeleteState.selectedIndices)
+                    .filter(index => Number.isInteger(index) && index >= 0 && index < box.cells.length && Boolean(box.cells[index]))
+                    .sort((a, b) => a - b)
+                    .map(cellIndex => ({ box, cellIndex }));
+            }
+
+            updateBatchDeleteButtonState() {
+                const btn = document.getElementById('batchDeleteBtn');
+                if (!btn) return;
+
+                const active = this.batchDeleteState.active;
+                const count = this.batchDeleteState.selectedIndices.size;
+                btn.disabled = false;
+                btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+                btn.classList.toggle('active', active);
+
+                if (!active) {
+                    btn.textContent = '批量删除';
+                    btn.title = '进入批量删除模式';
+                } else if (count === 0) {
+                    btn.textContent = '退出批量删除';
+                    btn.title = '尚未选择样品，再次点击退出批量删除模式';
+                } else {
+                    btn.textContent = `确认删除 (${count})`;
+                    btn.title = '点击确认删除已标记的样品，也可按 Backspace 或 Delete';
+                }
+            }
+
+            openBatchDeleteDialog(trigger = 'button') {
+                const targets = this.getBatchDeleteTargets();
+                if (targets.length === 0) {
+                    this.showToast('请先选择至少一个有样品的格子', 'warning');
+                    return;
+                }
+
+                const box = targets[0].box;
+                const positions = targets.map(item => item.cellIndex + 1);
+                const shown = positions.slice(0, 15).join('、');
+                const more = positions.length > 15 ? ` 等 ${positions.length} 个位置` : '';
+                const source = trigger === 'keyboard' ? '快捷键' : '批量删除按钮';
+                document.getElementById('batchSampleDeleteConfirmMessage').textContent =
+                    `将通过${source}删除冻存盒“${box.name}”中位置 ${shown}${more} 的样品，共 ${targets.length} 个。`;
+
+                this.batchDeleteState.dialogOpen = true;
+                document.getElementById('batchSampleDeleteConfirmModal').style.display = 'block';
+                setTimeout(() => document.getElementById('confirmBatchSampleDeleteBtn').focus(), 0);
+            }
+
+            closeBatchDeleteDialog() {
+                const modal = document.getElementById('batchSampleDeleteConfirmModal');
+                if (modal) modal.style.display = 'none';
+                if (this.batchDeleteState) this.batchDeleteState.dialogOpen = false;
+            }
+
+            confirmBatchDelete() {
+                const targets = this.getBatchDeleteTargets();
+                if (targets.length === 0) {
+                    this.closeBatchDeleteDialog();
+                    this.showToast('所选样品已不存在，请重新选择', 'warning');
+                    this.renderSelectedBox();
+                    this.updateBatchDeleteButtonState();
+                    return;
+                }
+
+                this.pushUndoState('批量删除样品');
+                const box = targets[0].box;
+                targets.forEach(({ cellIndex }) => {
+                    box.cells[cellIndex] = null;
+                });
+                box.updatedAt = new Date().toISOString();
+                const deletedCount = targets.length;
+
+                this.closeBatchDeleteDialog();
+                this.resetBatchDeleteState();
+                this.saveBoxes();
+                this.renderBoxList();
+                this.renderSelectedBox();
+                this.updateBatchDeleteButtonState();
+                this.updateVisualizationPanel();
+                this.showToast(`已批量删除 ${deletedCount} 个样品，可连续按 Ctrl+Z 撤销`, 'success');
+            }
+            // ===== 全新批量删除模块结束 =====
+
+            // 更新样品操作按钮状态
+            updateSampleButtonsState() {
+                const saveBtn = document.getElementById('saveSampleBtn');
+                const copyBtn = document.getElementById('copySampleBtn');
+                const moveBtn = document.getElementById('moveSampleBtn');
+                const clearBtn = document.getElementById('clearSampleBtn');
+                
+                // 检查是否有选中的格子
+                const hasSelectedCell = this.currentSampleBoxId !== null && this.currentSampleCellIndex !== null;
+                
+                // 更新按钮禁用状态：删除按钮只有在当前活动格确实存在样品时才启用
+                saveBtn.disabled = !hasSelectedCell;
+                const activeBox = hasSelectedCell
+                    ? this.boxes.find(box => String(box.id) === String(this.currentSampleBoxId))
+                    : null;
+                const activeCellHasSample = Boolean(activeBox && activeBox.cells[Number(this.currentSampleCellIndex)]);
+                clearBtn.disabled = !activeCellHasSample;
+                
+                // 复制按钮特殊处理：在复制模式下始终可用，允许用户退出复制模式
+                if (this.isCopyMode) {
+                    copyBtn.disabled = false;
+                } else {
+                    copyBtn.disabled = !hasSelectedCell;
+                }
+                
+                // 移动按钮特殊处理：在移动模式下始终可用，允许用户退出移动模式
+                if (this.isMoveMode) {
+                    moveBtn.disabled = false;
+                } else {
+                    moveBtn.disabled = !hasSelectedCell;
+                }
+            }
+            
+            // 更新可视化面板样式
+            updateVisualizationPanel() {
+                const panel = document.querySelector('.visualization-panel');
+                if (!panel) return;
+
+                if (this.batchDeleteState.active) {
+                    panel.classList.add('batch-delete-mode');
+                    panel.classList.remove('copy-mode', 'move-mode');
+                } else if (this.isCopyMode) {
+                    panel.classList.add('copy-mode');
+                    panel.classList.remove('batch-delete-mode', 'move-mode');
+                } else if (this.isMoveMode) {
+                    panel.classList.add('move-mode');
+                    panel.classList.remove('copy-mode', 'batch-delete-mode');
+                } else {
+                    panel.classList.remove('batch-delete-mode', 'copy-mode', 'move-mode');
+                }
+            }
+            
+            // 渲染左侧冻存盒列表
+            renderBoxList() {
+                const list = document.getElementById('boxList');
+                const filteredBoxes = this.getFilteredBoxes();
+                
+                list.innerHTML = filteredBoxes.map(box => this.createBoxListItem(box)).join('');
+                
+                // 添加列表项点击事件
+                filteredBoxes.forEach(box => {
+                    const listItem = document.querySelector(`[data-list-box-id="${box.id}"]`);
+                    if (listItem) {
+                        listItem.addEventListener('click', () => {
+                            this.selectBox(box.id);
+                        });
+                    }
+                });
+            }
+            
+            // 选中冻存盒
+            selectBox(boxId) {
+                if (this.batchDeleteState.active && String(this.batchDeleteState.boxId) !== String(boxId)) {
+                    this.closeBatchDeleteDialog();
+                    this.resetBatchDeleteState();
+                    this.updateBatchDeleteButtonState();
+                    this.updateVisualizationPanel();
+                }
+                this.deselectCell();
+                this.currentSelectedBoxId = boxId;
+                
+                // 高亮当前选中的列表项
+                document.querySelectorAll('.box-list-item').forEach(item => {
+                    item.classList.remove('active');
+                    const slot = item.closest('.box-list-slot');
+                    if (slot) slot.classList.remove('active');
+                });
+                const listItem = document.querySelector(`[data-list-box-id="${boxId}"]`);
+                if (listItem) {
+                    listItem.classList.add('active');
+                    const slot = listItem.closest('.box-list-slot');
+                    if (slot) slot.classList.add('active');
+                }
+                
+                this.renderSelectedBox();
+                
+                // 如果在复制模式下，确保按钮状态正确更新
+                if (this.isCopyMode) {
+                    this.updateSampleButtonsState();
+                }
+            }
+            
+            // 渲染选中的冻存盒
+            renderSelectedBox() {
+                const container = document.getElementById('selectedBoxContainer');
+                const noBoxSelected = document.getElementById('noBoxSelected');
+                
+                if (this.currentSelectedBoxId) {
+                    const box = this.boxes.find(b => b.id === this.currentSelectedBoxId);
+                    if (box) {
+                        // 显示选中冻存盒容器，隐藏提示
+                        container.style.display = 'block';
+                        noBoxSelected.style.display = 'none';
+                        
+                        // 更新冻存盒信息
+                        document.getElementById('selectedBoxName').textContent = box.name;
+                        document.getElementById('selectedBoxSpec').textContent = box.spec;
+                        document.getElementById('selectedBoxLocation').textContent = `储存条件：${box.location}`;
+                        document.getElementById('selectedBoxLocation').className = `box-location location-${box.location}`;
+                        
+                        // 更新描述
+                        const descriptionEl = document.getElementById('selectedBoxDescription');
+                        if (box.description) {
+                            descriptionEl.textContent = box.description;
+                            descriptionEl.style.display = 'block';
+                        } else {
+                            descriptionEl.style.display = 'none';
+                        }
+                        
+                        // 渲染冻存盒格子
+                        this.renderSelectedBoxGrid(box);
+                    }
+                } else {
+                    // 隐藏选中冻存盒容器，显示提示
+                    container.style.display = 'none';
+                    noBoxSelected.style.display = 'flex';
+                }
+            }
+            
+            // 渲染选中的冻存盒格子
+            renderSelectedBoxGrid(box) {
+                const grid = document.getElementById('selectedBoxGrid');
+                grid.className = `selected-box-grid spec-${box.spec}`;
+                grid.innerHTML = box.cells.map((cell, index) => this.createGridCellLarge(cell, index, box.id)).join('');
+                
+                // 添加格子点击事件，并保留Shift/Ctrl/Cmd修饰键
+                grid.querySelectorAll('.grid-cell-large').forEach(cell => {
+                    cell.addEventListener('click', (event) => {
+                        const cellIndex = parseInt(cell.dataset.cellIndex);
+                        this.selectCell(box.id, cellIndex, event);
+                    });
+                });
+
+                this.applySelectionStyles();
+                this.applySearchHighlights();
+                this.applyClipboardSourceStyles();
+            }
+            
+            // 选中格子：普通点击单选，Shift连续选择，Ctrl/Cmd非连续选择
+            selectCell(boxId, cellIndex, event = {}) {
+                if (this.batchDeleteState.active) {
+                    this.toggleBatchDeleteCell(boxId, cellIndex);
+                    return;
+                }
+                if (this.isCopyMode && this.copiedSample) {
+                    this.pasteToCell(boxId, cellIndex);
+                    return;
+                }
+                if (this.isMoveMode) {
+                    this.executeMoveOrSwap(boxId, cellIndex);
+                    return;
+                }
+
+                const isToggleSelection = Boolean(event.ctrlKey || event.metaKey);
+                const isRangeSelection = Boolean(event.shiftKey);
+                const activeCellWillChange = this.currentSampleBoxId !== boxId || this.currentSampleCellIndex !== cellIndex;
+
+                if (activeCellWillChange && this.isFormModified) {
+                    const userChoice = confirm('样品信息已修改但未保存，是否保存当前修改？');
+                    if (userChoice) this.saveSample();
+                    this.isFormModified = false;
+                }
+
+                if (this.currentSampleBoxId !== boxId) {
+                    this.selectedCellIndices.clear();
+                    this.selectionAnchorIndex = null;
+                }
+
+                if (isRangeSelection && this.selectionAnchorIndex !== null) {
+                    const start = Math.min(this.selectionAnchorIndex, cellIndex);
+                    const end = Math.max(this.selectionAnchorIndex, cellIndex);
+                    this.selectedCellIndices = new Set();
+                    for (let i = start; i <= end; i++) this.selectedCellIndices.add(i);
+                } else if (isToggleSelection) {
+                    if (this.selectedCellIndices.has(cellIndex)) {
+                        this.selectedCellIndices.delete(cellIndex);
+                    } else {
+                        this.selectedCellIndices.add(cellIndex);
+                    }
+                    this.selectionAnchorIndex = cellIndex;
+                } else {
+                    this.selectedCellIndices = new Set([cellIndex]);
+                    this.selectionAnchorIndex = cellIndex;
+                }
+
+                if (this.selectedCellIndices.size === 0) {
+                    this.deselectCell(false);
+                    return;
+                }
+
+                let activeIndex = cellIndex;
+                if (!this.selectedCellIndices.has(activeIndex)) {
+                    if (this.currentSampleCellIndex !== null && this.selectedCellIndices.has(this.currentSampleCellIndex)) {
+                        activeIndex = this.currentSampleCellIndex;
+                    } else {
+                        activeIndex = Array.from(this.selectedCellIndices).sort((a, b) => a - b)[0];
+                    }
+                }
+
+                this.currentSampleBoxId = boxId;
+                this.currentSampleCellIndex = activeIndex;
+                this.currentSelectedCellIndex = activeIndex;
+                this.showCellInForm(boxId, activeIndex);
+                this.applySelectionStyles();
+                this.updateSampleButtonsState();
+            }
+
+            showCellInForm(boxId, cellIndex) {
+                const box = this.boxes.find(b => b.id === boxId);
+                if (!box) return;
+                const cell = box.cells[cellIndex];
+
+                if (cell) {
+                    document.getElementById('sampleName').value = cell.name || '';
+                    document.getElementById('sampleType').value = cell.type || '';
+                    document.getElementById('sampleDate').value = cell.date || new Date().toISOString().split('T')[0];
+                    document.getElementById('sampleDescription').value = cell.description || '';
+                } else {
+                    document.getElementById('sampleName').value = '';
+                    document.getElementById('sampleType').value = this.getDefaultSampleTypeByLocation(box.location);
+                    document.getElementById('sampleDate').value = new Date().toISOString().split('T')[0];
+                    document.getElementById('sampleDescription').value = '';
+                }
+
+                document.getElementById('noCellSelected').style.display = 'none';
+                document.getElementById('sampleInfoContainer').style.display = 'block';
+                this.isFormModified = false;
+            }
+
+            getSelectedCellIndices() {
+                if (this.selectedCellIndices.size > 0) {
+                    return Array.from(this.selectedCellIndices).sort((a, b) => a - b);
+                }
+                return this.currentSampleCellIndex === null ? [] : [this.currentSampleCellIndex];
+            }
+
+            applySelectionStyles() {
+                document.querySelectorAll('.grid-cell-large.selected, .grid-cell-large.multi-selected, .grid-cell-large.selection-anchor').forEach(el => {
+                    el.classList.remove('selected', 'multi-selected', 'selection-anchor');
+                });
+
+                if (!this.currentSampleBoxId) return;
+                const indices = this.getSelectedCellIndices();
+                indices.forEach(index => {
+                    const element = document.querySelector(`[data-box-id="${this.currentSampleBoxId}"][data-cell-index="${index}"]`);
+                    if (element) element.classList.add('multi-selected');
+                });
+
+                const activeElement = document.querySelector(`[data-box-id="${this.currentSampleBoxId}"][data-cell-index="${this.currentSampleCellIndex}"]`);
+                if (activeElement) activeElement.classList.add('selected');
+                const anchorElement = document.querySelector(`[data-box-id="${this.currentSampleBoxId}"][data-cell-index="${this.selectionAnchorIndex}"]`);
+                if (anchorElement) anchorElement.classList.add('selection-anchor');
+
+                const count = indices.length;
+                document.getElementById('currentCellNumber').textContent = count > 1
+                    ? `已选择 ${count} 个格子（当前：${this.currentSampleCellIndex + 1}）`
+                    : `格子 ${this.currentSampleCellIndex + 1}`;
+            }
+            
+            // 样品类型与统一颜色变量映射（图例和格子共用同一颜色源）
+            getSampleTypeColorVar(type) {
+                const colorVars = {
+                    '酵母': 'var(--sample-color-yeast)',
+                    '细菌': 'var(--sample-color-bacteria)',
+                    '种子液': 'var(--sample-color-seed)',
+                    '蛋白': 'var(--sample-color-protein)',
+                    '质粒': 'var(--sample-color-plasmid)',
+                    '双酶切': 'var(--sample-color-double-digest)',
+                    '抽提': 'var(--sample-color-extraction)',
+                    '线性化': 'var(--sample-color-linearized)',
+                    '其他': 'var(--sample-color-other)'
+                };
+                return colorVars[String(type || '').trim()] || 'var(--sample-color-other)';
+            }
+
+            // 根据冻存盒位置获取默认样品类型
+            getDefaultSampleTypeByLocation(location) {
+                const defaultTypes = {
+                    '液氮': '酵母',
+                    '-80': '细菌',
+                    '-20': '质粒',
+                    '4度': '蛋白',
+                    '其他': '其他'
+                };
+                return defaultTypes[location] || '其他';
+            }
+            
+            // 取消选中格子
+            deselectCell(checkUnsaved = true) {
+                if (checkUnsaved && this.isFormModified) {
+                    const userChoice = confirm('样品信息已修改但未保存，是否保存当前修改？');
+                    if (userChoice) this.saveSample();
+                }
+
+                document.querySelectorAll('.grid-cell-large.selected, .grid-cell-large.multi-selected, .grid-cell-large.selection-anchor').forEach(el => {
+                    el.classList.remove('selected', 'multi-selected', 'selection-anchor');
+                });
+
+                this.currentSampleBoxId = null;
+                this.currentSampleCellIndex = null;
+                this.currentSelectedCellIndex = null;
+                this.selectedCellIndices.clear();
+                this.selectionAnchorIndex = null;
+                document.getElementById('currentCellNumber').textContent = '未选中格子';
+                document.getElementById('sampleName').value = '';
+                document.getElementById('sampleType').value = '';
+                document.getElementById('sampleDate').value = new Date().toISOString().split('T')[0];
+                document.getElementById('sampleDescription').value = '';
+                this.isFormModified = false;
+                document.getElementById('noCellSelected').style.display = 'flex';
+                document.getElementById('sampleInfoContainer').style.display = 'none';
+                this.updateSampleButtonsState();
+            }
+            
+            isTextEditingTarget(target) {
+                return Boolean(target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]'));
+            }
+
+            handleKeyboardShortcuts(event) {
+                if (this.isTextEditingTarget(event.target)) return;
+                const key = event.key.toLowerCase();
+                const hasCommandModifier = event.ctrlKey || event.metaKey;
+
+                if (hasCommandModifier) {
+                    if (key === 'c') {
+                        event.preventDefault();
+                        this.copySelectedCells('copy');
+                    } else if (key === 'x') {
+                        event.preventDefault();
+                        this.copySelectedCells('cut');
+                    } else if (key === 'v') {
+                        event.preventDefault();
+                        this.pasteClipboardToSelection();
+                    } else if (key === 'z') {
+                        event.preventDefault();
+                        this.undoLastAction();
+                    }
+                    return;
+                }
+
+                // Backspace/Delete：批量模式确认批量删除；普通模式只删除当前活动格中的单个样品。
+                if ((key === 'backspace' || key === 'delete') && !event.altKey) {
+                    event.preventDefault();
+                    if (this.batchDeleteState.active) {
+                        this.openBatchDeleteDialog('keyboard');
+                    } else if (!this.pendingSingleSampleDelete) {
+                        this.requestSingleSampleDelete('keyboard');
+                    }
+                }
+            }
+
+            // 兼容旧版本内部调用，实际统一使用新的单样品删除模块。
+            deleteSelectedSamplesByKeyboard() {
+                this.requestSingleSampleDelete('keyboard');
+            }
+
+            cloneData(value) {
+                return JSON.parse(JSON.stringify(value));
+            }
+
+            pushUndoState(label, metadata = {}) {
+                this.undoStack.push({
+                    label,
+                    boxes: this.cloneData(this.boxes),
+                    currentSelectedBoxId: this.currentSelectedBoxId,
+                    currentSampleBoxId: this.currentSampleBoxId,
+                    currentSampleCellIndex: this.currentSampleCellIndex,
+                    selectedCellIndices: this.getSelectedCellIndices(),
+                    selectionAnchorIndex: this.selectionAnchorIndex,
+                    ...metadata
+                });
+                if (this.undoStack.length > this.maxUndoSteps) this.undoStack.shift();
+            }
+
+            undoLastAction() {
+                const state = this.undoStack.pop();
+                if (!state) {
+                    if (this.restoreMostRecentDeletedBoxFromCache()) return;
+                    this.showToast('没有可撤销的操作，或冻存盒删除记录已超过24小时', 'warning');
+                    return;
+                }
+
+                this.boxes = state.boxes;
+                this.currentSelectedBoxId = this.boxes.some(box => box.id === state.currentSelectedBoxId)
+                    ? state.currentSelectedBoxId
+                    : (this.boxes[0]?.id || null);
+                this.currentSampleBoxId = this.boxes.some(box => box.id === state.currentSampleBoxId)
+                    ? state.currentSampleBoxId
+                    : null;
+                this.currentSampleCellIndex = this.currentSampleBoxId ? state.currentSampleCellIndex : null;
+                this.currentSelectedCellIndex = this.currentSampleCellIndex;
+                this.selectedCellIndices = new Set(this.currentSampleBoxId ? state.selectedCellIndices : []);
+                this.selectionAnchorIndex = this.currentSampleBoxId ? state.selectionAnchorIndex : null;
+                this.isFormModified = false;
+                this.isCopyMode = false;
+                this.isMoveMode = false;
+                this.closeBatchDeleteDialog();
+                this.resetBatchDeleteState();
+
+                this.saveBoxes();
+                this.renderBoxList();
+                this.renderSelectedBox();
+                this.updateCopyButtonState();
+                this.updateMoveButtonState();
+                this.updateBatchDeleteButtonState();
+                this.updateVisualizationPanel();
+
+                if (this.currentSampleBoxId && this.currentSampleCellIndex !== null) {
+                    this.showCellInForm(this.currentSampleBoxId, this.currentSampleCellIndex);
+                    this.applySelectionStyles();
+                } else {
+                    this.deselectCell(false);
+                }
+                if (state.actionType === 'delete-box') {
+                    this.removeDeletedBoxUndoCacheEntry(state.deletedBoxCacheId, state.deletedBoxId);
+                }
+                this.showToast(
+                    state.actionType === 'delete-box'
+                        ? '已撤销删除冻存盒'
+                        : `已撤销：${state.label}`,
+                    'success'
+                );
+            }
+
+            copySelectedCells(mode = 'copy') {
+                if (!this.currentSampleBoxId) {
+                    this.showToast('请先选择要复制或剪切的格子', 'warning');
+                    return;
+                }
+                const box = this.boxes.find(item => item.id === this.currentSampleBoxId);
+                if (!box) return;
+
+                const entries = this.getSelectedCellIndices()
+                    .map(index => ({ index, sample: box.cells[index] ? this.cloneData(box.cells[index]) : null }))
+                    .filter(entry => entry.sample);
+
+                if (entries.length === 0) {
+                    this.showToast('所选格子中没有样品信息', 'warning');
+                    return;
+                }
+
+                this.clipboard = { mode, sourceBoxId: box.id, entries };
+                this.applyClipboardSourceStyles();
+
+                const clipboardText = entries.map(entry => entry.sample.name || '').join('\n');
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(clipboardText).catch(() => {});
+                }
+
+                this.showToast(
+                    mode === 'cut'
+                        ? `已剪切 ${entries.length} 个样品，请选择目标格后按 Ctrl/Cmd+V`
+                        : `已复制 ${entries.length} 个样品，请选择目标格后按 Ctrl/Cmd+V`,
+                    'success'
+                );
+            }
+
+            pasteClipboardToSelection() {
+                if (!this.clipboard || !this.clipboard.entries?.length) {
+                    this.showToast('剪贴板中没有可粘贴的样品', 'warning');
+                    return;
+                }
+                if (!this.currentSelectedBoxId) {
+                    this.showToast('请先选择目标冻存盒和目标格子', 'warning');
+                    return;
+                }
+
+                const targetBox = this.boxes.find(box => box.id === this.currentSelectedBoxId);
+                const targets = this.getSelectedCellIndices();
+                if (!targetBox || targets.length === 0) {
+                    this.showToast('请先选择一个或多个目标格子', 'warning');
+                    return;
+                }
+
+                const { mode, sourceBoxId, entries } = this.clipboard;
+                if (mode === 'cut' && targets.length !== entries.length) {
+                    this.showToast(`剪切操作需要选择 ${entries.length} 个目标格子`, 'warning');
+                    return;
+                }
+
+                const sourceIndices = new Set(entries.map(entry => entry.index));
+                const occupiedCount = targets.filter(index => {
+                    const isSameCutSource = mode === 'cut' && sourceBoxId === targetBox.id && sourceIndices.has(index);
+                    return targetBox.cells[index] && !isSameCutSource;
+                }).length;
+                if (occupiedCount > 0 && !confirm(`有 ${occupiedCount} 个目标格已存在样品，是否覆盖？`)) return;
+
+                this.pushUndoState(mode === 'cut' ? '剪切并粘贴样品' : '复制并粘贴样品');
+                const now = new Date().toISOString();
+
+                if (mode === 'cut') {
+                    const sourceBox = this.boxes.find(box => box.id === sourceBoxId);
+                    if (!sourceBox) {
+                        this.showToast('剪切源冻存盒不存在', 'error');
+                        return;
+                    }
+                    entries.forEach(entry => { sourceBox.cells[entry.index] = null; });
+                    sourceBox.updatedAt = now;
+                }
+
+                targets.forEach((targetIndex, position) => {
+                    const sourceEntry = entries.length === 1 ? entries[0] : entries[position % entries.length];
+                    targetBox.cells[targetIndex] = { ...this.cloneData(sourceEntry.sample), updatedAt: now };
+                });
+                targetBox.updatedAt = now;
+
+                if (mode === 'cut') this.clipboard = null;
+                this.currentSampleBoxId = targetBox.id;
+                this.currentSampleCellIndex = targets[targets.length - 1];
+                this.currentSelectedCellIndex = this.currentSampleCellIndex;
+                this.selectedCellIndices = new Set(targets);
+                this.selectionAnchorIndex = targets[0];
+                this.saveBoxes();
+                this.renderSelectedBox();
+                this.showCellInForm(targetBox.id, this.currentSampleCellIndex);
+                this.applySelectionStyles();
+                this.applyClipboardSourceStyles();
+                this.showToast(`已粘贴到 ${targets.length} 个格子`, 'success');
+            }
+
+            clearKeyboardClipboard(showToast = false) {
+                const hadClipboard = Boolean(this.clipboard);
+                this.clipboard = null;
+                this.applyClipboardSourceStyles();
+                if (hadClipboard && showToast) {
+                    this.showToast('已取消复制/剪切状态', 'info');
+                }
+                return hadClipboard;
+            }
+
+            applyClipboardSourceStyles() {
+                document.querySelectorAll('.grid-cell-large.copy-source, .grid-cell-large.cut-source').forEach(el => {
+                    el.classList.remove('copy-source', 'cut-source');
+                });
+                if (!this.clipboard || this.clipboard.sourceBoxId !== this.currentSelectedBoxId) return;
+                const className = this.clipboard.mode === 'cut' ? 'cut-source' : 'copy-source';
+                this.clipboard.entries.forEach(entry => {
+                    const element = document.querySelector(`[data-box-id="${this.clipboard.sourceBoxId}"][data-cell-index="${entry.index}"]`);
+                    if (element) element.classList.add(className);
+                });
+            }
+
+            updateSortDirectionButton() {
+                const button = document.getElementById('sortDirectionBtn');
+                if (button) button.textContent = this.sortAscending ? '升序 ↑' : '降序 ↓';
+            }
+
+            // 复制样品信息
+            copySample() {
+                if (!this.currentSampleBoxId || this.currentSampleCellIndex === null) {
+                    this.showToast('请先选择一个格子进行复制', 'warning');
+                    return;
+                }
+                
+                const box = this.boxes.find(b => b.id === this.currentSampleBoxId);
+                if (!box) {
+                    this.showToast('找不到对应的冻存盒', 'error');
+                    return;
+                }
+                
+                const cell = box.cells[this.currentSampleCellIndex];
+                if (!cell) {
+                    this.showToast('当前格子没有样品信息', 'warning');
+                    return;
+                }
+                
+                // 复制样品信息（深拷贝）
+                this.copiedSample = {
+                    name: cell.name || '',
+                    type: cell.type || '',
+                    date: cell.date || new Date().toISOString().split('T')[0],
+                    description: cell.description || '',
+                    updatedAt: new Date().toISOString()
+                };
+                
+                // 进入复制模式
+                this.isCopyMode = true;
+                
+                // 更新复制按钮状态
+                this.updateCopyButtonState();
+                
+                this.showToast(`已复制样品 "${cell.name || '未命名'}" 的信息，请点击其他格子进行粘贴`, 'success');
+            }
+            
+            // 更新复制按钮状态
+            updateCopyButtonState() {
+                const copyBtn = document.getElementById('copySampleBtn');
+                const visualizationPanel = document.querySelector('.visualization-panel');
+                
+                if (this.isCopyMode) {
+                    copyBtn.textContent = '退出复制模式';
+                    copyBtn.style.backgroundColor = '#e74c3c';
+                    if (visualizationPanel) {
+                        visualizationPanel.classList.add('copy-mode');
+                    }
+                } else {
+                    copyBtn.textContent = '复制样品';
+                    copyBtn.style.backgroundColor = '#3498db';
+                    if (visualizationPanel) {
+                        visualizationPanel.classList.remove('copy-mode');
+                    }
+                }
+            }
+            
+            // 退出复制模式
+            exitCopyMode() {
+                // 重置复制模式状态
+                this.isCopyMode = false;
+                
+                // 清空复制的样品信息
+                this.copiedSample = null;
+                
+                // 更新复制按钮状态
+                this.updateCopyButtonState();
+                
+                // 更新样品操作按钮状态
+                this.updateSampleButtonsState();
+                
+                // 更新可视化面板样式
+                this.updateVisualizationPanel();
+                
+                this.showToast('已退出复制模式', 'info');
+            }
+            
+            // 进入移动模式
+            enterMoveMode() {
+                // 验证是否已选择样品
+                if (!this.currentSampleBoxId || this.currentSampleCellIndex === null) {
+                    this.showToast('请先选择一个样品进行移动', 'warning');
+                    return;
+                }
+                
+                const box = this.boxes.find(b => b.id === this.currentSampleBoxId);
+                if (!box) {
+                    this.showToast('找不到对应的冻存盒', 'error');
+                    return;
+                }
+                
+                const cell = box.cells[this.currentSampleCellIndex];
+                if (!cell) {
+                    this.showToast('当前格子没有样品信息', 'warning');
+                    return;
+                }
+                
+                // 保存移动源信息
+                this.moveSourceBoxId = this.currentSampleBoxId;
+                this.moveSourceCellIndex = this.currentSampleCellIndex;
+                
+                // 进入移动模式
+                this.isMoveMode = true;
+                
+                // 更新移动按钮状态
+                this.updateMoveButtonState();
+                
+                // 更新可视化面板样式
+                this.updateVisualizationPanel();
+                
+                this.showToast(`已选中样品 "${cell.name || '未命名'}"，请点击目标格子完成移动或互换`, 'success');
+            }
+            
+            // 退出移动模式
+            exitMoveMode(showToast = true) {
+                // 重置移动模式状态
+                this.isMoveMode = false;
+                
+                // 清空移动源信息
+                this.moveSourceBoxId = null;
+                this.moveSourceCellIndex = null;
+                
+                // 更新移动按钮状态
+                this.updateMoveButtonState();
+                
+                // 更新样品操作按钮状态
+                this.updateSampleButtonsState();
+                
+                // 更新可视化面板样式
+                this.updateVisualizationPanel();
+                
+                if (showToast) {
+                    this.showToast('已退出移动模式', 'info');
+                }
+            }
+            
+            // 更新移动按钮状态
+            updateMoveButtonState() {
+                const moveBtn = document.getElementById('moveSampleBtn');
+                
+                if (this.isMoveMode) {
+                    moveBtn.classList.add('active');
+                    moveBtn.textContent = '退出移动模式';
+                } else {
+                    moveBtn.classList.remove('active');
+                    moveBtn.textContent = '移动样品';
+                }
+            }
+            
+            // 执行移动或互换操作
+            executeMoveOrSwap(targetBoxId, targetCellIndex) {
+                // 边界条件检查
+                if (!this.moveSourceBoxId || this.moveSourceCellIndex === null) {
+                    this.showToast('移动源信息丢失，请重新选择', 'error');
+                    this.exitMoveMode();
+                    return;
+                }
+                
+                // 检查是否移动到同一个格子
+                if (this.moveSourceBoxId === targetBoxId && this.moveSourceCellIndex === targetCellIndex) {
+                    this.showToast('不能移动到同一个格子', 'warning');
+                    this.exitMoveMode();
+                    return;
+                }
+                
+                const sourceBox = this.boxes.find(b => b.id === this.moveSourceBoxId);
+                const targetBox = this.boxes.find(b => b.id === targetBoxId);
+                
+                if (!sourceBox || !targetBox) {
+                    this.showToast('找不到对应的冻存盒', 'error');
+                    this.exitMoveMode();
+                    return;
+                }
+                
+                // 验证目标格子索引是否有效
+                if (targetCellIndex < 0 || targetCellIndex >= targetBox.cells.length) {
+                    this.showToast('目标格子索引无效', 'error');
+                    this.exitMoveMode();
+                    return;
+                }
+                
+                const sourceCell = sourceBox.cells[this.moveSourceCellIndex];
+                const targetCell = targetBox.cells[targetCellIndex];
+                
+                if (!sourceCell) {
+                    this.showToast('源格子没有样品信息', 'error');
+                    this.exitMoveMode();
+                    return;
+                }
+                
+                this.pushUndoState(targetCell ? '互换样品' : '移动样品');
+
+                // 执行移动或互换
+                if (targetCell) {
+                    // 目标格子已有样品，执行互换
+                    const temp = sourceCell;
+                    sourceBox.cells[this.moveSourceCellIndex] = targetCell;
+                    targetBox.cells[targetCellIndex] = temp;
+                    
+                    // 更新时间戳
+                    sourceBox.updatedAt = new Date().toISOString();
+                    targetBox.updatedAt = new Date().toISOString();
+                    
+                    this.showToast(`已互换样品 "${sourceCell.name}" 和 "${targetCell.name}"`, 'success');
+                } else {
+                    // 目标格子为空，执行移动
+                    targetBox.cells[targetCellIndex] = sourceCell;
+                    sourceBox.cells[this.moveSourceCellIndex] = null;
+                    
+                    // 更新时间戳
+                    sourceBox.updatedAt = new Date().toISOString();
+                    targetBox.updatedAt = new Date().toISOString();
+                    
+                    this.showToast(`已将样品 "${sourceCell.name}" 移动到目标格子`, 'success');
+                }
+                
+                // 保存数据
+                this.saveBoxes();
+                
+                // 保存目标格子信息，用于后续选中
+                const finalBoxId = targetBoxId;
+                const finalCellIndex = targetCellIndex;
+                
+                // 重新渲染
+                this.renderSelectedBox();
+                
+                // 退出移动模式（不显示提示，因为已经显示了移动成功提示）
+                this.exitMoveMode(false);
+                
+                // 自动选中移动后的目标格子
+                this.selectCell(finalBoxId, finalCellIndex);
+            }
+            
+            // 粘贴样品信息到指定格子
+            pasteToCell(boxId, cellIndex) {
+                if (!this.copiedSample) {
+                    this.showToast('没有可粘贴的样品信息', 'warning');
+                    return;
+                }
+                
+                const box = this.boxes.find(b => b.id === boxId);
+                if (!box) {
+                    this.showToast('找不到对应的冻存盒', 'error');
+                    return;
+                }
+                
+                const targetCell = box.cells[cellIndex];
+                
+                // 如果目标格子不为空，询问用户是否覆盖
+                if (targetCell) {
+                    const confirmMessage = `目标格子已有样品 "${targetCell.name || '未命名'}"，是否覆盖？`;
+                    if (!confirm(confirmMessage)) {
+                        this.showToast('粘贴操作已取消', 'info');
+                        return;
+                    }
+                }
+                
+                this.pushUndoState('粘贴样品');
+
+                // 粘贴样品信息
+                box.cells[cellIndex] = { ...this.copiedSample };
+                box.updatedAt = new Date().toISOString();
+                
+                // 更新当前选中状态
+                this.currentSampleBoxId = boxId;
+                this.currentSampleCellIndex = cellIndex;
+                this.currentSelectedCellIndex = cellIndex;
+                
+                // 更新表单显示
+                document.getElementById('sampleName').value = this.copiedSample.name;
+                document.getElementById('sampleType').value = this.copiedSample.type;
+                document.getElementById('sampleDate').value = this.copiedSample.date;
+                document.getElementById('sampleDescription').value = this.copiedSample.description;
+                
+                // 更新当前格子信息
+                document.getElementById('currentCellNumber').textContent = `格子 ${cellIndex + 1}`;
+                
+                // 更新选中样式
+                document.querySelectorAll('.grid-cell-large.selected').forEach(el => {
+                    el.classList.remove('selected');
+                });
+                const currentCell = document.querySelector(`[data-box-id="${boxId}"][data-cell-index="${cellIndex}"]`);
+                if (currentCell) {
+                    currentCell.classList.add('selected');
+                }
+                
+                this.saveBoxes();
+                this.renderSelectedBox();
+                
+                this.showToast('样品信息已粘贴到目标格子，可以继续粘贴到其他格子', 'success');
+            }
+            
+            // 获取筛选并排序后的冻存盒列表
+            getFilteredBoxes() {
+                const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+                const locationFilter = document.getElementById('locationSelect').value;
+                const locationOrder = { '液氮': 1, '-80': 2, '-20': 3, '4度': 4, '其他': 5 };
+                const direction = this.sortAscending ? 1 : -1;
+
+                return this.boxes
+                    .filter(box => {
+                        const matchesSearch = (box.name || '').toLowerCase().includes(searchTerm) ||
+                            (box.description || '').toLowerCase().includes(searchTerm);
+                        const matchesLocation = !locationFilter || box.location === locationFilter;
+                        return matchesSearch && matchesLocation;
+                    })
+                    .slice()
+                    .sort((a, b) => {
+                        let result = 0;
+                        if (this.sortMode === 'location') {
+                            result = (locationOrder[a.location] || 999) - (locationOrder[b.location] || 999);
+                            if (result === 0) result = (a.name || '').localeCompare(b.name || '', 'zh-CN', { numeric: true });
+                        } else if (this.sortMode === 'updatedAt') {
+                            result = new Date(a.updatedAt || a.createdAt || 0).getTime() - new Date(b.updatedAt || b.createdAt || 0).getTime();
+                        } else {
+                            result = (a.name || '').localeCompare(b.name || '', 'zh-CN', { numeric: true, sensitivity: 'base' });
+                        }
+                        return result * direction;
+                    });
+            }
+            
+            // 搜索样品
+            searchSamples(searchTerm, showNoResultModal = true) {
+                this.sampleSearchTerm = searchTerm.trim().toLowerCase();
+                this.searchResults = [];
+                if (!this.sampleSearchTerm) {
+                    this.clearSearchHighlights();
+                    return;
+                }
+
+                this.boxes.forEach(box => {
+                    box.cells.forEach((cell, cellIndex) => {
+                        if (cell && cell.name && cell.name.toLowerCase().includes(this.sampleSearchTerm)) {
+                            this.searchResults.push({
+                                boxId: box.id,
+                                cellIndex,
+                                boxName: box.name,
+                                sampleName: cell.name
+                            });
+                        }
+                    });
+                });
+
+                if (this.searchResults.length > 0) {
+                    this.highlightSearchResults();
+                    this.showToast(`找到 ${this.searchResults.length} 个匹配的样品`, 'success');
+                } else {
+                    this.clearSearchHighlights();
+                    if (showNoResultModal) this.showNoSearchResultModal(searchTerm.trim());
+                }
+            }
+
+            highlightSearchResults() {
+                this.clearSearchHighlights();
+                if (this.searchResults.length > 0) {
+                    const firstResult = this.searchResults[0];
+                    if (this.currentSelectedBoxId !== firstResult.boxId) this.selectBox(firstResult.boxId);
+                }
+                this.applySearchHighlights();
+            }
+
+            applySearchHighlights() {
+                this.searchResults.forEach(result => {
+                    const cell = document.querySelector(`[data-box-id="${result.boxId}"][data-cell-index="${result.cellIndex}"]`);
+                    if (cell) cell.classList.add('highlighted');
+                });
+            }
+
+            clearSearchHighlights() {
+                document.querySelectorAll('.grid-cell-large.highlighted').forEach(cell => cell.classList.remove('highlighted'));
+            }
+
+            showNoSearchResultModal(term) {
+                document.getElementById('noSearchResultMessage').textContent = `未匹配到样品名称“${term}”，请检查名称后重新搜索。`;
+                document.getElementById('noSearchResultModal').style.display = 'block';
+            }
+            
+            // 创建冻存盒列表项
+            createBoxListItem(box) {
+                const occupiedCells = box.cells.filter(cell => cell !== null).length;
+                const totalCells = box.cells.length;
+                const activeClass = box.id === this.currentSelectedBoxId ? ' active' : '';
+                const updatedDate = new Date(box.updatedAt || box.createdAt || 0);
+                const updatedText = Number.isNaN(updatedDate.getTime())
+                    ? '未知'
+                    : updatedDate.toLocaleString('zh-CN', {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: false
+                    });
+                
+                return `
+                    <div class="box-list-slot${activeClass}">
+                        <div class="box-list-item${activeClass}" data-list-box-id="${box.id}">
+                            <div class="box-list-item-info">
+                                <div class="box-list-item-name" title="${box.name}">${box.name}</div>
+                                <div class="box-list-item-details">
+                                    <div class="box-list-item-detail-grid">
+                                        <span class="box-list-item-compact-stat"><span>规格</span><strong>${box.spec}</strong></span>
+                                        <span class="box-list-item-compact-stat"><span>已用</span><strong>${occupiedCells}/${totalCells}</strong></span>
+                                        <span class="box-list-item-location location-${box.location}" title="储存条件：${box.location}">${box.location}</span>
+                                        <span class="box-list-item-updated" title="最后修改时间：${updatedText}">最后修改：${updatedText}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // 创建冻存盒卡片
+            createBoxCard(box) {
+                const occupiedCells = box.cells.filter(cell => cell !== null).length;
+                const totalCells = box.cells.length;
+                
+                return `
+                    <div class="box-card" data-box-id="${box.id}">
+                        <div class="box-actions">
+                            <button class="edit-btn" data-box-id="${box.id}">编辑</button>
+                            <button class="delete-btn" data-box-id="${box.id}">删除</button>
+                        </div>
+                        <div class="box-header">
+                            <div>
+                                <div class="box-title">${box.name}</div>
+                                <div>已使用: ${occupiedCells}/${totalCells}</div>
+                                <div class="box-location location-${box.location}">储存条件: ${box.location}</div>
+                            </div>
+                            <div class="box-spec">${box.spec}</div>
+                        </div>
+                        <div class="grid-container">
+                            <div class="grid spec-${box.spec}">
+                                ${box.cells.map((cell, index) => this.createGridCell(cell, index, box.id)).join('')}
+                            </div>
+                        </div>
+                        ${box.description ? `<div class="sample-info"><strong>描述:</strong> ${box.description}</div>` : ''}
+                    </div>
+                `;
+            }
+            
+            // 创建大型网格单元格（用于选中冻存盒展示）
+            createGridCellLarge(cell, index, boxId) {
+                const baseClass = 'grid-cell-large';
+                const cellClass = cell ? `${baseClass} occupied` : baseClass;
+                const sampleTypeClass = cell && cell.type ? `sample-type-${String(cell.type).trim().replace('/', '-')}` : '';
+                const cellNumber = index + 1;
+                const isMarkedForDelete = this.isBatchDeleteCellSelected(boxId, index);
+                const deleteClass = isMarkedForDelete ? 'to-delete' : '';
+                
+                if (cell) {
+                    // 有样品的格子：只展示位置数字和样品名称，样品类型保留在悬停详情中
+                    const tooltipContent = `
+                        <strong>位置:</strong> ${cellNumber}<br>
+                        <strong>样品名称:</strong> ${cell.name || '无'}<br>
+                        <strong>样品编号:</strong> ${cell.id || '无'}<br>
+                        <strong>样品类型:</strong> ${cell.type || '无'}<br>
+                        <strong>存储日期:</strong> ${cell.date || '无'}<br>
+                        <strong>备注:</strong> ${cell.description || '无'}
+                    `;
+                    const displayText = cell.name || '未命名样品';
+                    const typeText = cell.type || '其他';
+                    const colorVar = this.getSampleTypeColorVar(typeText);
+                    
+                    return `
+                        <div class="${cellClass} ${sampleTypeClass} ${deleteClass}" style="--sample-color: ${colorVar};" data-cell-index="${index}" data-box-id="${boxId}" title="位置 ${cellNumber}：${cell.name || '未命名样品'}">
+                            <span class="cell-position-number">${cellNumber}</span>
+                            <span class="cell-sample-name">${displayText}</span>
+                            <div class="grid-cell-tooltip">${tooltipContent}</div>
+                        </div>
+                    `;
+                } else {
+                    // 空格子：显示编号
+                    return `<div class="${cellClass} ${deleteClass}" data-cell-index="${index}" data-box-id="${boxId}"><span class="cell-empty-number">${cellNumber}</span></div>`;
+                }
+            }
+            
+            // 截断文本
+            truncateText(text, maxLength) {
+                if (text.length <= maxLength) {
+                    return text;
+                }
+                return text.substring(0, maxLength) + '...';
+            }
+            
+            // 添加冻存盒事件监听器
+            addBoxEventListeners(box) {
+                // 单元格点击事件
+                const cells = document.querySelectorAll(`[data-box-id="${box.id}"] [data-cell-index]`);
+                cells.forEach(cell => {
+                    cell.addEventListener('click', () => {
+                        const cellIndex = parseInt(cell.dataset.cellIndex);
+                        this.showSampleModal(box.id, cellIndex);
+                    });
+                });
+                
+                // 编辑按钮事件
+                const editBtn = document.querySelector(`[data-box-id="${box.id}"] .edit-btn`);
+                if (editBtn) {
+                    editBtn.addEventListener('click', () => {
+                        this.showBoxModal(box);
+                    });
+                }
+                
+                // 兼容旧卡片渲染入口，同样调用新的独立删除确认流程
+                const deleteBtn = document.querySelector(`[data-box-id="${box.id}"] .delete-btn`);
+                if (deleteBtn) {
+                    deleteBtn.addEventListener('click', (event) => {
+                        event.stopPropagation();
+                        this.openPermanentDeleteBoxDialog(box.id);
+                    });
+                }
+            }
+            
+            // 导出为CSV
+            exportToCSV() {
+                // 创建CSV内容
+                let csvContent = "";
+                
+                // 添加BOM头解决中文乱码问题
+                const BOM = "\uFEFF";
+                csvContent += BOM;
+                
+                // CSV表头
+                csvContent += "冻存盒ID,冻存盒名称,规格,储存条件,单元格编号,样品名称,样品类型,存储日期,备注,更新时间\n";
+                
+                // CSV内容 - 导出所有冻存盒的所有单元格，包括空单元格
+                this.boxes.forEach(box => {
+                    box.cells.forEach((cell, index) => {
+                        const row = [
+                            box.id,
+                            `"${box.name}"`,
+                            box.spec,
+                            box.location,
+                            index + 1,
+                            cell ? `"${cell.name || ''}"` : '',
+                            cell ? `"${cell.type || ''}"` : '',
+                            cell ? (cell.date || '') : '',
+                            cell ? `"${cell.description || ''}"` : '',
+                            cell ? (cell.updatedAt || '') : ''
+                        ];
+                        csvContent += row.join(',') + "\n";
+                    });
+                });
+                
+                // 创建Blob对象
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+                
+                // 创建下载链接
+                const link = document.createElement("a");
+                const url = URL.createObjectURL(blob);
+                link.setAttribute("href", url);
+                link.setAttribute("download", `冻存盒数据_${new Date().toISOString().split('T')[0]}.csv`);
+                link.style.display = "none";
+                
+                document.body.appendChild(link);
+                link.click();
+                
+                // 清理
+                setTimeout(() => {
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+                }, 100);
+            }
+            
+            // 从CSV导入
+            importFromCSV() {
+                // 创建文件输入元素
+                const fileInput = document.createElement('input');
+                fileInput.type = 'file';
+                fileInput.accept = '.csv';
+                fileInput.style.display = 'none';
+                
+                fileInput.addEventListener('change', (event) => {
+                    const file = event.target.files[0];
+                    if (!file) return;
+                    
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const csvContent = e.target.result;
+                            const importedBoxes = this.parseCSV(csvContent);
+                            
+                            if (importedBoxes.length > 0) {
+                                if (confirm(`即将导入 ${importedBoxes.length} 个冻存盒的数据，这会覆盖当前所有数据。确定要继续吗？`)) {
+                                    this.pushUndoState('导入CSV');
+                                    this.boxes = importedBoxes;
+                                    this.saveBoxes();
+                                    this.renderBoxList();
+                                    this.renderSelectedBox();
+                                    alert('数据导入成功！');
+                                }
+                            } else {
+                                alert('未找到有效的冻存盒数据');
+                            }
+                        } catch (error) {
+                            alert('CSV文件解析失败：' + error.message);
+                        }
+                    };
+                    
+                    reader.readAsText(file, 'UTF-8');
+                });
+                
+                document.body.appendChild(fileInput);
+                fileInput.click();
+                document.body.removeChild(fileInput);
+            }
+            
+            // 解析CSV内容
+            parseCSV(csvContent) {
+                // 移除BOM头（如果有）
+                let content = csvContent;
+                if (csvContent.charCodeAt(0) === 0xFEFF) {
+                    content = csvContent.slice(1);
+                }
+                
+                // 处理不同换行符（Windows: \r\n, Unix: \n, Mac: \r）
+                content = content.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+                
+                const lines = content.split('\n').filter(line => line.trim());
+                if (lines.length < 2) return [];
+                
+                // 解析表头，获取列索引（增强兼容性）
+                const headerLine = lines[0];
+                const headers = this.parseCSVLine(headerLine).map(h => h.replace(/"/g, '').trim());
+                
+                // 创建列名到索引的映射
+                const columnMap = {};
+                headers.forEach((header, index) => {
+                    columnMap[header] = index;
+                });
+                
+                // 检查必需字段；兼容旧版“位置”和新版“储存条件”列名
+                const locationColumnName = Object.prototype.hasOwnProperty.call(columnMap, '储存条件') ? '储存条件' : '位置';
+                const requiredFields = ['冻存盒ID', '冻存盒名称', '规格', '单元格编号'];
+                const missingFields = requiredFields.filter(field => !Object.prototype.hasOwnProperty.call(columnMap, field));
+                if (!Object.prototype.hasOwnProperty.call(columnMap, locationColumnName)) missingFields.push('储存条件');
+                if (missingFields.length > 0) {
+                    throw new Error(`CSV文件缺少必需字段: ${missingFields.join(', ')}`);
+                }
+                
+                const dataLines = lines.slice(1);
+                const boxesMap = new Map();
+                let validLines = 0;
+                
+                dataLines.forEach(line => {
+                    try {
+                        const cells = this.parseCSVLine(line);
+                        if (cells.length >= 5) {  // 至少需要前5个必需字段
+                            // 使用列映射获取数据，增强兼容性
+                            const boxId = cells[columnMap['冻存盒ID']] || '';
+                            const boxName = (cells[columnMap['冻存盒名称']] || '').replace(/"/g, '').trim();
+                            const spec = cells[columnMap['规格']] || '';
+                            const location = cells[columnMap[locationColumnName]] || '';
+                            const cellIndexStr = cells[columnMap['单元格编号']] || '';
+                            
+                            // 安全解析单元格编号
+                            const cellIndex = parseInt(cellIndexStr) - 1;
+                            if (isNaN(cellIndex) || cellIndex < 0) {
+                                console.warn(`无效的单元格编号: ${cellIndexStr}, 跳过此行`);
+                                return;
+                            }
+                            
+                            // 可选字段（安全处理）
+                            const sampleName = (cells[columnMap['样品名称']] || '').replace(/"/g, '').trim();
+                            const sampleType = (cells[columnMap['样品类型']] || '').replace(/"/g, '').trim();
+                            const sampleDate = cells[columnMap['存储日期']] || '';
+                            const sampleDescription = (cells[columnMap['备注']] || '').replace(/"/g, '').trim();
+                            
+                            if (!boxId || !boxName || !spec || !location) {
+                                console.warn(`缺少必需字段，跳过此行: ${line}`);
+                                return;
+                            }
+                            
+                            if (!boxesMap.has(boxId)) {
+                                const [rows, cols] = spec.split('x').map(Number);
+                                // 验证规格是否有效
+                                if (isNaN(rows) || isNaN(cols) || rows <= 0 || cols <= 0) {
+                                    console.warn(`无效的规格: ${spec}, 跳过此冻存盒`);
+                                    return;
+                                }
+                                boxesMap.set(boxId, {
+                                    id: boxId,
+                                    name: boxName,
+                                    spec: spec,
+                                    location: location,
+                                    rows: rows,
+                                    cols: cols,
+                                    cells: Array(rows * cols).fill(null),
+                                    description: '',
+                                    createdAt: new Date().toISOString(),
+                                    updatedAt: new Date().toISOString()
+                                });
+                            }
+                            
+                            const box = boxesMap.get(boxId);
+                            if (box && cellIndex >= 0 && cellIndex < box.cells.length) {
+                                // 只有当有样品信息时才设置，否则保持为null
+                                if (sampleName || sampleType || sampleDate || sampleDescription) {
+                                    box.cells[cellIndex] = {
+                                        name: sampleName,
+                                        type: sampleType,
+                                        date: sampleDate,
+                                        description: sampleDescription,
+                                        updatedAt: cells[columnMap['更新时间']] || new Date().toISOString()
+                                    };
+                                } else {
+                                    box.cells[cellIndex] = null;
+                                }
+                                validLines++;
+                            }
+                        }
+                    } catch (error) {
+                        console.warn(`解析CSV行失败: ${line}, 错误: ${error.message}`);
+                    }
+                });
+                
+                console.log(`成功解析 ${validLines} 行数据，导入 ${boxesMap.size} 个冻存盒`);
+                return Array.from(boxesMap.values());
+            }
+            
+            // 解析CSV行（处理引号和逗号）
+            parseCSVLine(line) {
+                const result = [];
+                let current = '';
+                let inQuotes = false;
+                
+                for (let i = 0; i < line.length; i++) {
+                    const char = line[i];
+                    
+                    if (char === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (char === ',' && !inQuotes) {
+                        result.push(current);
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                }
+                
+                result.push(current);
+                return result;
+            }
+            
+            // 显示Toast提示
+            showToast(message, type = 'info') {
+                const toastContainer = document.getElementById('toastContainer');
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+                toast.textContent = message;
+                
+                toastContainer.appendChild(toast);
+                
+                // 显示动画
+                setTimeout(() => {
+                    toast.classList.add('show');
+                }, 10);
+                
+                // 3秒后自动消失
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                    setTimeout(() => {
+                        if (toastContainer.contains(toast)) {
+                            toastContainer.removeChild(toast);
+                        }
+                    }, 300);
+                }, 3000);
+            }
+            
+            // 检查是否是首次访问
+            checkFirstVisit() {
+                const hasVisited = localStorage.getItem('cryoBoxManager_hasVisited');
+                if (!hasVisited) {
+                    // 首次访问，显示欢迎对话框
+                    setTimeout(() => {
+                        this.showWelcomeModal();
+                    }, 500);
+                }
+            }
+            
+            // 显示欢迎对话框
+            showWelcomeModal() {
+                const modal = document.getElementById('welcomeModal');
+                modal.style.display = 'block';
+                
+                // 添加事件监听器
+                document.getElementById('welcomeClose').addEventListener('click', () => {
+                    this.closeWelcomeModal();
+                });
+                
+                document.getElementById('welcomeConfirmBtn').addEventListener('click', () => {
+                    this.closeWelcomeModal();
+                });
+                
+                // 点击模态框外部关闭
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        this.closeWelcomeModal();
+                    }
+                });
+            }
+            
+            // 关闭欢迎对话框
+            closeWelcomeModal() {
+                const modal = document.getElementById('welcomeModal');
+                modal.style.display = 'none';
+                
+                // 标记为已访问
+                localStorage.setItem('cryoBoxManager_hasVisited', 'true');
+            }
+        }
+        
+        // 初始化应用
+        const manager = new CryoBoxManager();
+        
+        // 设置日期输入框默认值为今天
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date().toISOString().split('T')[0];
+            const dateInput = document.getElementById('sampleDate');
+            if (dateInput) {
+                dateInput.value = today;
+            }
+        });
+    </script>
+</body>
+</html>
